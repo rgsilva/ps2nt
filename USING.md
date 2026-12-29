@@ -1,5 +1,7 @@
 # Using ps2nt
 
+- [What you need](#what-you-need)
+
 1. [Prepare the stick](#1-prepare-the-stick)
 2. [Start](#2-start)
 3. [Install Windows NT](#3-install-windows-nt)
@@ -12,9 +14,34 @@
 10. [Troubleshooting](#10-troubleshooting)
 11. [Known limits](#11-known-limits)
 
-The steps of the installation were done in the emulator (patched PCSX2) with these files. On the real console the installation was done
-from zero with earlier builds, and from the unmodified CD image with the build before this release; that system was then updated to this release with `A:\UPDATE`. The [status table](README.md#status) says
-what was seen where.
+On the real console, Windows NT was installed with the drivers selected by hand (section 3.2). That system was then updated to
+this release with `A:\UPDATE`. The default installation (section 3.1) was done only in the emulator (a patched PCSX2).
+
+## What you need
+
+- **A PlayStation 2 that can start homebrew programs**, for example with uLaunchELF. Tested: one slim NTSC console, model SCPH-90006.
+  Other models are unknown.
+- **A USB stick**, FAT32, 2 GB or more. All files are on the stick: firmware, disk image, CD image.
+- **A USB keyboard and a USB mouse.** The console has two USB ports and the stick uses one. Use one receiver for keyboard and mouse, or
+  use a hub. The gamepad also works as a mouse.
+- **Your own Windows NT 4.0 Workstation CD image** with the MIPS files, and your own product key. The release does not contain it.
+  ps2nt accepts one CD: volume label `NTWKS40A`, 601,303,040 bytes, SHA-256
+  `99f3ae39b3eff0d4ff617af97f4639969fd628ef92366cde9fd7a9f4032a527d`. Its file name on the stick must be `NTWKS40A.ISO`.
+- Optional: a network cable. For the progressive video modes: a component cable and a display that accepts 480p.
+
+The release is a ZIP file with the folder `PS2NT`:
+
+```
+PS2NT/
+  ps2arc.elf         the program that you start: launcher, firmware, IOP modules
+  ps2nt-oem.img      setup disk with the HAL and all drivers. It is drive A: in Windows NT
+  PS2NT.CFG          settings (text file)
+  nvram.txt          start settings. The firmware selects the drivers in Windows NT setup
+  nvram-manual.txt   start settings. You select the drivers (rename the file to nvram.txt)
+  disk0-512mb.zip    empty hard disk of 512 MB. Unpack it to get disk0.img
+  disk0-1gb.zip      empty hard disk of 1 GB. Use only one of the two
+  licenses/          licences of the parts
+```
 
 ## 1. Prepare the stick
 

@@ -60,7 +60,7 @@ make release
 make test
 ```
 
-`make release` makes `out/release/PS2NT/`, the folder for the USB stick ([README.md](README.md#quick-start-from-a-release)). On the test computer it took a little more than one
+`make release` makes `out/release/PS2NT/`, the folder for the USB stick ([USING.md](USING.md#what-you-need)). On the test computer it took a little more than one
 minute in a new clone, `make test` 15 seconds. To use the result, add your CD image and go on with [USING.md](USING.md).
 
 ## 3. Make targets
