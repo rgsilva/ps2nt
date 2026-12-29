@@ -10,8 +10,6 @@ This is a hobby project. It was tested on one console (slim, model SCPH-90006).
 
 ![Windows NT 4.0 System Properties on the PlayStation 2: MIPS-R4000, SONY-PS2, 32,768 KB RAM](docs/desktop.png)
 
-*Picture from the video output of the console.*
-
 ## Status
 
 | Function | Works |
