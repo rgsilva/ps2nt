@@ -6,6 +6,10 @@ Windows NT is installed from the unmodified Microsoft CD image, and no Microsoft
 
 It is a hobby project. It was tested on one console.
 
+![Windows NT 4.0 System Properties on the PlayStation 2: MIPS-R4000, SONY-PS2, 32,768 KB RAM](docs/desktop.png)
+
+*Captured from the video output of the console.*
+
 ![How the pieces talk](docs/architecture.svg)
 
 ## Status
@@ -26,7 +30,8 @@ It is a hobby project. It was tested on one console.
 | Correction of floating-point code while Windows NT reads its files | yes | yes |
 | Driver update with `A:\UPDATE` | yes | yes |
 | DOOM, Quake, Duke Nukem 3D, Wolfenstein 3D (our builds, sound effects) | yes | yes |
-| Microsoft Excel 5.0 and Word 6.0a for Windows NT MIPS | not confirmed yet | yes, on an earlier build |
+| Microsoft Word 6.0a for Windows NT MIPS | yes | yes, on an earlier build |
+| Microsoft Excel 5.0 for Windows NT MIPS | not tried | yes, on an earlier build |
 
 What does not exist: 2D or 3D acceleration, 32-bit colour, MIDI and recording, music in the games, power-off by software, the
 console's clock (Windows NT starts at a fixed date), DVD drive, internal hard disk, memory card. Service packs, Windows NT Server and
