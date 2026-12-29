@@ -1,4 +1,4 @@
-# text-mode setup up to the partition screen, driver pages by hand (nvram-manual.txt). Every key as a
+# text-mode setup up to the partition screen, driver pages by hand (the nvram.txt of the release). Every key as a
 # user presses it on the USB keyboard. SETUPLDR pages: CON| lines; setupdd pages: SCR| lines.
 
 # computer (HAL)

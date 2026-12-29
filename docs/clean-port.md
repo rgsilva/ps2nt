@@ -100,9 +100,9 @@ loads `halps2.dll` from there. setupdd takes over the choice, copies the file as
 - Text-mode setup takes the 640x480 mode of ps2vid (the first one). In 480i the picture is scaled to 448 lines.
 
 **Automatic or by hand.** By hand it is about 30 keys, always "ENTER" on a preselected line, except S
-twice, one DOWN and the UP keys of the hardware list. The release's `nvram.txt` has the same keys for the
+twice, one DOWN and the UP keys of the hardware list. The release's `nvram-auto.txt` has the same keys for the
 firmware's scripted keyboard (`tools/release/auto.keys`): the firmware answers all driver pages, and the user
-only sees Welcome, licence, hardware list (filled), partition [run]. With `nvram-manual.txt` in its place the user presses the keys.
+only sees Welcome, licence, hardware list (filled), partition [run]. With the release's `nvram.txt` the user presses the keys.
 Setup's own automatic way
 (`WINNT.SIF`, `OemPreinstall`, `$OEM$\TEXTMODE`, seen in SETUPLDR 0x80601df8 and setupdd 0x346d0) needs
 files on the CD: not usable with an unmodified CD.

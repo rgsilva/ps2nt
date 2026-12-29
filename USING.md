@@ -14,8 +14,9 @@
 10. [Troubleshooting](#10-troubleshooting)
 11. [Known limits](#11-known-limits)
 
-On the real console, Windows NT was installed with the drivers selected by hand (section 3.2). That system was then updated to
-this release with `A:\UPDATE`. The default installation (section 3.1) was done only in the emulator (a patched PCSX2).
+On the real console, Windows NT was installed with the drivers selected by hand (section 3.1). That system was then updated to
+this release with `A:\UPDATE`. The installation where the firmware selects the drivers (section 3.2) was done only in the emulator
+(a patched PCSX2).
 
 ## What you need
 
@@ -36,10 +37,9 @@ PS2NT/
   ps2arc.elf         the program that you start: launcher, firmware, IOP modules
   ps2nt-oem.img      setup disk with the HAL and all drivers. It is drive A: in Windows NT
   PS2NT.CFG          settings (text file)
-  nvram.txt          start settings. The firmware selects the drivers in Windows NT setup
-  nvram-manual.txt   start settings. You select the drivers (rename the file to nvram.txt)
-  disk0-512mb.zip    empty hard disk of 512 MB. Unpack it to get disk0.img
-  disk0-1gb.zip      empty hard disk of 1 GB. Use only one of the two
+  nvram.txt          start settings. You select the drivers in Windows NT setup
+  nvram-auto.txt     start settings. The firmware selects the drivers (rename the file to nvram.txt)
+  disk0.img          empty hard disk of 1 GB
   licenses/          licences of the parts
 ```
 
@@ -48,8 +48,8 @@ PS2NT/
 1. Format a USB stick of 2 GB or more with **FAT32**. (exFAT and FAT16 also work in the emulator; NTFS does not work. The partition table can be MBR or
    GPT, or there can be none.)
 2. Copy the folder `PS2NT` of the release to the root of the stick.
-3. Unpack `disk0-512mb.zip` **or** `disk0-1gb.zip` into the folder `PS2NT`. You get `disk0.img`, the empty hard disk. It takes its full size on
-   the stick. (An installation on the 1 GB disk was followed to the end of the first part only.)
+3. `disk0.img` is the empty hard disk. It has 1 GB on the stick, although the ZIP file is small. (`tools/mkdisk/mkdisk.sh -s MB` makes a
+   disk of another size.)
 4. Copy your Windows NT Workstation CD image into the folder `PS2NT` with the name `NTWKS40A.ISO`. Do not change the image. You can check it:
    SHA-256 `99f3ae39b3eff0d4ff617af97f4639969fd628ef92366cde9fd7a9f4032a527d`, 601,303,040 bytes.
 
@@ -64,7 +64,7 @@ fragmented image works, but slowly.
 | `nvram.txt` | what to start; ps2nt and Windows NT write it, [section 7](#7-settings-nvramtxt) | always |
 | `ps2nt-oem.img` | setup disk: HAL, drivers, update program. Drive A: in Windows NT, read-only | for the installation, for new drivers, for updates |
 | `NTWKS40A.ISO` | your CD image, drive E: in Windows NT, read-only | for the installation; later Windows NT asks for it when you add a component |
-| `nvram-manual.txt` | `nvram.txt` for the installation by hand | no |
+| `nvram-auto.txt` | `nvram.txt` for the installation where the firmware selects the drivers | no |
 | `ps2nt-log.txt`, `ps2nt-log.old` | log of this start and of the start before, made by ps2nt | no |
 
 One `nvram.txt` belongs to one `disk0.img`. For a new installation take a new copy of both.
@@ -84,22 +84,9 @@ You always start `ps2arc.elf`, also after the installation. When Windows NT rest
 The installation has two parts, with a restart between them. In the logs of two installations with earlier builds on
 the console, the first part took 4.5 and 7 minutes; the second part took 5.5 minutes in one of them.
 
-### 3.1 First part, drivers chosen by the firmware (default)
+### 3.1 First part, you select the drivers (default)
 
-The `nvram.txt` of the release has the key presses for the driver pages. The firmware reads the text on the screen and presses the keys.
-
-1. **Do not press a key** before the page "Welcome to Setup". The pages for the computer type, two storage drivers and the video adapter
-   come and go by themselves.
-2. "Welcome to Setup": ENTER.
-3. List of storage devices: ENTER.
-4. Licence: PAGE DOWN to the end, then F8.
-5. List "The above list matches my computer": **wait**. The firmware fills in the pointing device and the keyboard, which takes about one
-   minute. When both lines name a PlayStation 2 driver, press ENTER.
-6. Go on with [3.3 Partition](#33-partition).
-
-### 3.2 First part, drivers chosen by you
-
-Rename `nvram-manual.txt` to `nvram.txt` before the start. The disk that setup asks for "in drive A:" is `ps2nt-oem.img`; it is there
+The `nvram.txt` of the release starts setup and does nothing more. The disk that setup asks for "in drive A:" is `ps2nt-oem.img`; it is there
 already. "Other" is always the marked line.
 
 | Page | Keys |
@@ -120,6 +107,20 @@ already. "Other" is always the marked line.
 `i8042prt.sys`, the driver of a PC keyboard controller, and the PlayStation 2 has no such controller. But it loads any driver that you
 choose on the storage page. So the setup disk offers the keyboard driver there too. Without it the first part of setup has no
 keyboard. The keyboard in the hardware list is a second choice: it is for the installed system.
+
+### 3.2 First part, the firmware selects the drivers
+
+Rename `nvram-auto.txt` to `nvram.txt` before the first start. This file has the key presses for the driver pages. The firmware reads the
+text on the screen and presses the keys. This way was done only in the emulator.
+
+1. **Do not press a key** before the page "Welcome to Setup". The pages for the computer type, two storage drivers and the video adapter
+   come and go by themselves.
+2. "Welcome to Setup": ENTER.
+3. List of storage devices: ENTER.
+4. Licence: PAGE DOWN to the end, then F8.
+5. List "The above list matches my computer": **wait**. The firmware fills in the pointing device and the keyboard, which takes about one
+   minute. When both lines name a PlayStation 2 driver, press ENTER.
+6. Go on with [3.3 Partition](#33-partition).
 
 ### 3.3 Partition
 
@@ -255,7 +256,7 @@ most 2,047 bytes. File names without `:` are in the folder of `PS2NT.CFG`.
 
 | Line | Default | Meaning |
 |---|---|---|
-| `VIDEO=` | `480i` | `480i`, `480p`, `448p`, `720p` |
+| `VIDEO=` | `480i` (the `PS2NT.CFG` of the release sets `480p`) | `480i`, `480p`, `448p`, `720p` |
 | `VIDEO_X=`, `VIDEO_Y=` | `0` | move the picture right (-160 to 160 pixels) and down (-120 to 120 lines) |
 | `VIDEO_W=`, `VIDEO_H=` | full size | size of the picture in pixels and lines; the picture is scaled. Smallest: 320 and 240 |
 | `VIDEO_DESKTOP=` | automatic | `448` or `480`: height of the desktop as long as you have not chosen a mode on the display page. Automatic: 448 for `448p`, else 480 |
@@ -329,12 +330,12 @@ read the mouse), `PS2MOUSELOG=1` (pointer moves in the log), `PS2WATCH=` (addres
 
 | `VIDEO=` | Signal | Seen on the console | Remarks |
 |---|---|---|---|
-| `480i` (default) | the normal NTSC TV signal, interlaced, 448 lines | yes | The 480 lines of the desktop are scaled to 448, so small text flickers a little |
-| `480p` | progressive, 640x480 or 704x480 | yes | 1:1 picture. Needs a component cable or adapter and a display for it. A display can cut a line at the edges |
+| `480i` (no `VIDEO=` line) | the normal NTSC TV signal, interlaced, 448 lines | yes | The 480 lines of the desktop are scaled to 448, so small text flickers a little |
+| `480p` (set in the release) | progressive, 640x480 or 704x480 | yes | 1:1 picture. Needs a component cable or adapter and a display for it. A display can cut a line at the edges |
 | `448p` | the 480p signal with 448 lines in the middle | yes | for displays that cut the edges of 480p |
 | `720p` | 1280x720 | no | the desktop is in the middle, not bigger. The one adapter that was tried shows no 720p at all, so the mode is not verified |
 
-**No picture after a change of `VIDEO=`?** Hold any button of the gamepad (or a letter key) while `ps2arc.elf` starts. It then stays in 480i. Or delete the
+**No picture?** The `PS2NT.CFG` of the release sets `VIDEO=480p`. A TV with a composite cable shows no picture in this mode. Hold any button of the gamepad (or a letter key) while `ps2arc.elf` starts. It then stays in 480i. Or delete the
 `VIDEO=` line on a PC. (The rescue button was tested in the emulator only.)
 
 **Move the picture or make it fit.** Set the `VIDEO=` mode and add `DIAG=1`. After the tests a calibration screen comes with a white frame and four coloured corners.
@@ -394,8 +395,8 @@ is frozen, make the report, take a photo and keep the log file.
 | "cannot load ... osloader.exe" | `nvram.txt` and `disk0.img` are not from the same installation |
 | Setup from the CD starts again and again | There is no line `NVRAM=nvram.txt`, or you copied a new `nvram.txt` over the one of the installation |
 | "HAL: unknown kernel build" | Another version of Windows NT (service pack, Server, other CD). Only the CD of [section 1](#1-prepare-the-stick) is supported |
-| "Setup did not find a keyboard" | The keyboard driver was not chosen on the storage page. Start again; see the second **S** in [3.2](#32-first-part-drivers-chosen-by-you) |
-| The automatic driver pages stop | A key was pressed too early, or the text on the screen is another one. Start again without a key press, or use `nvram-manual.txt` |
+| "Setup did not find a keyboard" | The keyboard driver was not chosen on the storage page. Start again; see the second **S** in [3.1](#31-first-part-you-select-the-drivers-default) |
+| The automatic driver pages stop | A key was pressed too early, or the text on the screen is another one. Start again without a key press, or use the `nvram.txt` of the release |
 | Black screen or "no signal" after a change of `VIDEO=` | The display does not take the mode. Rescue button: [section 8](#8-video-modes) |
 | The edges of the picture are cut | `VIDEO=448p`, or calibration: [section 8](#8-video-modes) |
 | Everything on the disk is slow | USB 1.1: about 0.9 MB/s at best. Look in the log for `has N fragments`: then copy the images to a freshly formatted stick. Two sticks behind one hub are slow too |

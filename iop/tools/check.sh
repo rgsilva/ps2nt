@@ -1,6 +1,6 @@
 #!/bin/sh
 # make check: text-mode setup from the CD-ROM unit of the bridge, driver pages BY HAND on the USB keyboard (as
-# nvram-manual.txt), up to the partition screen.
+# the nvram.txt of the release), up to the partition screen.
 #   check.sh mass    make check-mass: the files on a pendrive image, automatic driver pages
 #   check.sh diag    make check-mass-diag: ps2arc-diag.elf from the pendrive: units, read and write speed,
 #                    keys while the disk is busy

@@ -33,8 +33,8 @@ This is a hobby project. It was tested on one console (slim, model SCPH-90006).
 
 A ✅ means that the function was seen on the real console. These items were seen only in the emulator (a patched PCSX2):
 
-1. The default installation, where the firmware selects the drivers. On the console, the drivers were selected by hand
-   ([USING.md, section 3.2](USING.md#32-first-part-drivers-chosen-by-you)).
+1. The installation where the firmware selects the drivers (`nvram-auto.txt`). On the console, the drivers were selected by hand,
+   which is the default ([USING.md, section 3.1](USING.md#31-first-part-you-select-the-drivers-default)).
 2. The 720p mode. The one display that was tried showed no picture. The button that forces 480i at the start is also in this group.
 3. Microsoft Excel 5.0.
 
