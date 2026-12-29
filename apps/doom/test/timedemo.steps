@@ -1,0 +1,44 @@
+# DOOM -timedemo demo1 in four video modes (relative speed in PCSX2), then statistics
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \games\n
+@sleep 70
+@stats
+@type doom -timedemo demo1\n
+@wait timed
+@shot t-01-stretch
+@key Return
+@sleep 20
+@stats
+@type doom -timedemo demo1 -blit double\n
+@wait timed
+@shot t-02-double
+@key Return
+@sleep 20
+@stats
+@type doom -timedemo demo1 -scale 1\n
+@wait timed
+@shot t-03-scale1
+@key Return
+@sleep 20
+@stats
+@type doom -timedemo demo1 -nodraw\n
+@wait timed
+@shot t-04-nodraw
+@key Return
+@sleep 20
+@stats
+@end

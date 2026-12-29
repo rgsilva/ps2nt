@@ -1,0 +1,77 @@
+# make check-install, step 3 (NET=1, USB keyboard only): Control Panel > Network, adapter from
+# A:\NET\PS2NET, TCP/IP from the Windows NT CD (E:\MIPS), DHCP; restart; ipconfig, ping, arp, nslookup, a
+# TCP download (the FTP greeting of tools/nethost.py on this machine: @HOSTIP@). Texts with an underlined letter or a focus box are
+# not found (for example "Wired to the network").
+@include logon.inc
+@shot net-02-desktop
+# Control Panel > Network
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type control ncpa.cpl\n
+@wait Windows NT Networking is not installed.
+@shot net-03-not-installed
+@key Return
+@wait Your computer is connected to the network by an
+@sleep 5
+@shot net-04-wizard
+@key Return
+@wait To have setup start searching for a Network Adapter
+@sleep 5
+@key alt+s
+@wait Click the Network Adapter that matches your hardware
+@sleep 5
+@key alt+h
+@wait Insert disk with software provided by the software or
+@sleep 3
+@type A:\NET\PS2NET\n
+@wait Choose a software supported by this hardware manufacturer
+@sleep 5
+@shot net-05-oem-option
+@key Return
+@wait To have setup start searching for a Network Adapter
+@sleep 10
+@shot net-06-adapter
+@key Return
+@wait Select the networking protocols that are used on your network
+@sleep 5
+@shot net-07-protocols
+@key Return
+@wait Listed below are the services that will be installed by the system
+@sleep 5
+@key Return
+@wait Windows NT is now ready to install networking components
+@sleep 5
+@key Return
+@wait Setup needs to copy some Windows NT files.
+@sleep 3
+@type E:\MIPS\n
+@wait If there is a DHCP server on your network, TCP/IP can be configured
+@shot net-08-dhcp-question
+@key y
+@wait You may use this page to disable network bindings
+@sleep 10
+@shot net-09-bindings
+@key Return
+@wait Windows NT is now ready to start the network
+@sleep 5
+@key Return
+# the network starts (ps2net.sys, TCP/IP, DHCP); then the workgroup page (WORKGROUP kept)
+@log PS2NET: packet filter
+@wait Select whether your computer will be participating in a workgroup
+@sleep 10
+@shot net-10-workgroup
+@key Return
+@wait Networking has been installed on this computer.
+@sleep 5
+@shot net-11-finish
+@key Return
+@wait Do you want to restart your computer now
+@shot net-12-restart-question
+@key Return
+# restart into the system with the network
+@log ARC: restart (Reboot)
+@include logon.inc
+@include net-test.inc
+@include off.inc

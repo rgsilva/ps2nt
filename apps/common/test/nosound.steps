@@ -1,0 +1,68 @@
+@include logon.inc
+@include cmd.inc
+@type cd \doom\n
+@sleep 2
+@type doom -stats -warp 1 1\n
+@sleep 40
+@shot off-doom
+@key F10
+@sleep 4
+@key y
+@sleep 15
+@type copy doom.log off.log\n
+@type cd \quake\n
+@sleep 2
+@type quake -stats +map e1m1\n
+@sleep 60
+@shot off-quake
+@key F10
+@sleep 5
+@key y
+@sleep 15
+@type copy quake.log off.log\n
+@type cd \wolf3d\n
+@sleep 2
+@type wolf3d -stats\n
+@sleep 14
+@key Return
+@sleep 6
+@key Return
+@sleep 4
+@key Return
+@sleep 4
+@shot off-wolf
+@key F4
+@sleep 5
+@shot off-wolfsnd
+@key Escape
+@sleep 4
+@key F10
+@sleep 4
+@key y
+@sleep 15
+@type copy wolf3d.log off.log\n
+@type cd \duke3d\n
+@sleep 2
+@type duke3d -stats\n
+@sleep 45
+@key Return
+@sleep 6
+@shot off-duke
+@key Escape
+@sleep 4
+@key F10
+@sleep 5
+@key y
+@sleep 8
+@key Return
+@sleep 6
+@key Return
+@sleep 6
+@key Return
+@sleep 14
+@type copy duke3d.log off.log\n
+@sleep 4
+@shot off-end
+@type exit\n
+@sleep 3
+@include off.inc

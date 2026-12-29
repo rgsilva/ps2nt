@@ -1,0 +1,53 @@
+# walking speed with auto-run off (DUKE3D.CFG with RunMode = 0), turn, pistol rate (Ctrl held),
+# final build (timer gated by GetTickCount)
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \duke3d\n
+@sleep 10
+@type echo [Misc] > duke3d.cfg\n
+@sleep 3
+@type echo RunMode = 0 >> duke3d.cfg\n
+@sleep 3
+@type type duke3d.cfg\n
+@sleep 3
+@type duke3d -diag -stats /v1 /l1 /s2\n
+@sleep 80
+@shot w-01-start
+@hold Up 6
+@sleep 3
+@hold Down 6
+@sleep 3
+@hold Left 4
+@sleep 3
+@shot w-02-walk
+@hold Control_L 40
+@sleep 5
+@shot w-03-fire
+@sleep 12
+@key F10
+@sleep 4
+@key y
+@sleep 20
+@key Return
+@sleep 6
+@key Return
+@sleep 6
+@key Return
+@sleep 15
+@type type duke3d.log\n
+@sleep 15
+@shot w-04-log
+@end

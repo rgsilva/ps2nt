@@ -1,0 +1,118 @@
+# network, disk and keyboard at the same time for about 25 minutes. Disk with the network installed:
+# NET=1 DISK=... nt.sh net-soak net-soak.steps
+@include logon.inc
+@include cmd.inc
+@type echo open @HOSTIP@ @HOSTPORT@> d:\f.txt\n
+@type echo user ps2nt x>> d:\f.txt\n
+@type echo quit>> d:\f.txt\n
+@type ftp -n -s:d:\f.txt > d:\greet.txt\n
+@sleep 200
+@type start /min cmd /c "for /l %i in (1,1,200) do ftp -n -s:d:\f.txt > d:\g1.txt"\n
+@sleep 10
+@type start /min cmd /c "for /l %i in (1,1,2000) do copy /y d:\greet.txt d:\k.tmp"\n
+@sleep 30
+@shot net-30-soak-start
+@include run.inc
+@type notepad\n
+@wait *Untitled - Notepad|Untitled - Notepad
+@sleep 10
+@type soak line 01: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 02: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 03: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 04: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 05: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 06: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 07: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 08: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 09: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 10: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 11: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 12: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 13: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 14: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 15: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 16: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 17: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 18: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 19: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 20: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 21: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 22: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 23: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 24: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 25: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 26: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 27: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 28: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 29: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 30: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 31: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 32: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 33: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 34: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 35: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 36: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 37: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 38: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 39: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 40: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 41: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 42: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 43: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 44: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 45: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 46: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 47: network, disk and keyboard at the same time.\n
+@sleep 25
+@type soak line 48: network, disk and keyboard at the same time.\n
+@sleep 25
+@shot net-31-soak-notepad
+@stats
+@sleep 10
+@end

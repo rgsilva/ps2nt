@@ -1,0 +1,79 @@
+# wavelen, brktest, flushtest, a file copy with flushes, NT Restart, fc and chkdsk, shut down.
+# probes/nttest/build.sh; sound driver installed on DISK;
+# CFG='PS2BLKDELAY=20-60,4' PUTDIR=RV PUT="out/nttest/*.exe probes/nttest/*.bat" iop/tools/nt.sh nttest probes/nttest/nttest.steps
+# (PS2BLKDELAY: slow block calls)
+@wait Press Ctrl + Alt + Delete to log on
+@maybe 40 At least one service or driver failed => Return
+@sleep 5
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 90 *Did you know => Escape
+@wait My Computer
+@sleep 15
+@key ctrl+Escape
+@sleep 5
+@key r
+@wait Type the name of a program
+@type cmd\n
+@sleep 25
+@type d:\rv\w\n
+@log wavelen:
+@sleep 15
+@shot 01-wavelen
+@type cls\n
+@type start /w sndrec32 /play /close d:\winnt\media\chimes.wav\n
+@sleep 20
+@stats
+@type cls\n
+@type d:\rv\b\n
+@log brktest: done
+@sleep 15
+@shot 02-brktest
+@type cls\n
+@type d:\rv\f\n
+@log flushtest:
+@sleep 15
+@shot 03-flushtest
+@type cls\n
+@type d:\rv\copy\n
+@log flushtest:
+@sleep 60
+@type exit\n
+@sleep 5
+@key ctrl+Escape
+@sleep 5
+@key u
+@sleep 20
+@key alt+r
+@sleep 3
+@key Return
+@wait Press Ctrl + Alt + Delete to log on
+@maybe 40 At least one service or driver failed => Return
+@sleep 5
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 90 *Did you know => Escape
+@wait My Computer
+@sleep 15
+@key ctrl+Escape
+@sleep 5
+@key r
+@wait Type the name of a program
+@type cmd\n
+@sleep 25
+@type d:\rv\chk\n
+@sleep 120
+@shot 04-after-restart
+@type exit\n
+@sleep 5
+@key ctrl+Escape
+@sleep 5
+@key u
+@sleep 20
+@key alt+s
+@sleep 3
+@key Return
+@wait It is now safe to turn off your computer
+@end

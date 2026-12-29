@@ -1,0 +1,502 @@
+Subject: [PATCH 1/5] EE interpreter: RI, CpU, address errors, overflow EPC, Cause.CE/BD
+
+ pcsx2/FPU.cpp             |  6 ++++--
+ pcsx2/Interpreter.cpp     | 48 ++++++++++++++++++++++++++++++++++++++++++++++++
+ pcsx2/R5900.cpp           | 46 ++++++++++++++++++++++++++++++++++++----------
+ pcsx2/R5900.h             | 12 ++++++++++++
+ pcsx2/R5900OpcodeImpl.cpp | 66 ++++++++++++++++++++++++++++++++++++------------------------------
+ pcsx2/VU0.cpp             |  4 ++++
+ 6 files changed, 140 insertions(+), 42 deletions(-)
+
+diff --git a/pcsx2/FPU.cpp b/pcsx2/FPU.cpp
+index 89d0504..559cfe2 100644
+--- a/pcsx2/FPU.cpp
++++ b/pcsx2/FPU.cpp
+@@ -391,14 +391,16 @@ void SUBA_S() {
+ void LWC1() {
+ 	u32 addr;
+ 	addr = cpuRegs.GPR.r[_Rs_].UL[0] + (s16)(cpuRegs.code & 0xffff);	// force sign extension to 32bit
+-	if (addr & 0x00000003) { Console.Error( "FPU (LWC1 Opcode): Invalid Unaligned Memory Address" ); return; }  // Should signal an exception?
++	if ((addr & 3) || cpuAddrBad(addr)) [[unlikely]]
++		cpuAddressError(addr, false);
+ 	fpuRegs.fpr[_Rt_].UL = memRead32(addr);
+ }
+ 
+ void SWC1() {
+ 	u32 addr;
+ 	addr = cpuRegs.GPR.r[_Rs_].UL[0] + (s16)(cpuRegs.code & 0xffff);	// force sign extension to 32bit
+-	if (addr & 0x00000003) { Console.Error( "FPU (SWC1 Opcode): Invalid Unaligned Memory Address" ); return; }  // Should signal an exception?
++	if ((addr & 3) || cpuAddrBad(addr)) [[unlikely]]
++		cpuAddressError(addr, true);
+ 	memWrite32(addr, fpuRegs.fpr[_Rt_].UL);
+ }
+ 
+diff --git a/pcsx2/Interpreter.cpp b/pcsx2/Interpreter.cpp
+index 70cd58d..fd072b1 100644
+--- a/pcsx2/Interpreter.cpp
++++ b/pcsx2/Interpreter.cpp
+@@ -150,6 +150,45 @@ void intCheckMemcheck()
+ 	}
+ }
+ 
++// Primary opcodes that need a coprocessor: COP0, COP1, COP2, CACHE, LWC1, LQC2, SWC1, SQC2.
++static constexpr u64 COP_OPCODES = (1ull << 0x10) | (1ull << 0x11) | (1ull << 0x12) | (1ull << 0x2f) |
++	(1ull << 0x31) | (1ull << 0x36) | (1ull << 0x39) | (1ull << 0x3e);
++
++// Raises Coprocessor Unusable if Status does not allow the instruction.
++// Undefined encodings are left to their handler, which raises Reserved Instruction.
++static bool intCopUnusable(const OPCODE& opcode)
++{
++	using namespace R5900::Interpreter::OpcodeImpl;
++	const u32 st = cpuRegs.CP0.n.Status.val;
++	u32 cop;
++	switch (cpuRegs.code >> 26)
++	{
++		case 0x10:
++		case 0x2f:
++			if ((st & 0x10000006) || !(st & 0x18))
++				return false;
++			cop = 0;
++			break;
++		case 0x11:
++		case 0x31:
++		case 0x39:
++			if (st & 0x20000000)
++				return false;
++			cop = 1;
++			break;
++		default:
++			if (st & 0x40000000)
++				return false;
++			cop = 2;
++			break;
++	}
++	if (opcode.interpret == Unknown || opcode.interpret == COP0_Unknown || opcode.interpret == COP1_Unknown)
++		return false;
++	cpuRegs.pc -= 4;
++	cpuException(EXC_CODE_CpU | (cop << 28), cpuRegs.branch);
++	return true;
++}
++
+ static void execI()
+ {
+ 	// execI is called for every instruction so it must remains as light as possible.
+@@ -173,6 +212,9 @@ static void execI()
+ 	// and it expects the PC counter to be pre-incremented
+ 	cpuRegs.pc += 4;
+ 
++	if ((pc & 3) || cpuAddrBad(pc)) [[unlikely]]
++		cpuAddressError(pc, false);
++
+ 	// interprete instruction
+ 	cpuRegs.code = memRead32( pc );
+ 
+@@ -213,6 +255,12 @@ static void execI()
+ 
+ 	cpuBlockCycles += opcode.cycles * (2 - ((cpuRegs.CP0.n.Config >> 18) & 0x1));
+ 
++	if ((COP_OPCODES >> (cpuRegs.code >> 26)) & 1) [[unlikely]]
++	{
++		if (intCopUnusable(opcode))
++			return;
++	}
++
+ 	opcode.interpret();
+ }
+ 
+diff --git a/pcsx2/R5900.cpp b/pcsx2/R5900.cpp
+index 64388bf..f19c228 100644
+--- a/pcsx2/R5900.cpp
++++ b/pcsx2/R5900.cpp
+@@ -92,13 +92,21 @@ void cpuReset()
+ 	CBreakPoints::ClearSkipFirst();
+ }
+ 
+-__ri void cpuException(u32 code, u32 bd)
++// general: TLB refill codes go to the general vector (TLB invalid).
++static void cpuExceptionAt(u32 code, u32 bd, bool general)
+ {
+ 	bool errLevel2, checkStatus;
+ 	u32 offset = 0;
+ 
+-    cpuRegs.branch = 0;		// Tells the interpreter that an exception occurred during a branch.
+-	cpuRegs.CP0.n.Cause = code & 0xffff;
++	cpuRegs.branch = 0;		// Tells the interpreter that an exception occurred during a branch.
++
++	// CE changes only on Coprocessor Unusable. BD is kept when EXL is already set.
++	u32 keep = 0x30000000;
++	if ((code & 0x7C) == EXC_CODE_CpU)
++		keep = 0;
++	if (cpuRegs.CP0.n.Status.b.EXL)
++		keep |= 0x80000000;
++	cpuRegs.CP0.n.Cause = (cpuRegs.CP0.n.Cause & keep) | (code & (0xffff | (~keep & 0x30000000)));
+ 
+ 	if(cpuRegs.CP0.n.Status.b.ERL == 0)
+ 	{
+@@ -106,7 +114,7 @@ __ri void cpuException(u32 code, u32 bd)
+ 		errLevel2 = false;
+ 		checkStatus = (cpuRegs.CP0.n.Status.b.BEV == 0); //  for TLB/general exceptions
+ 
+-		if (((code & 0x7C) >= 0x8) && ((code & 0x7C) <= 0xC))
++		if (!general && ((code & 0x7C) >= 0x8) && ((code & 0x7C) <= 0xC))
+ 			offset = 0x0; //TLB Refill
+ 		else if ((code & 0x7C) == 0x0)
+ 			offset = 0x200; //Interrupt
+@@ -141,7 +149,6 @@ __ri void cpuException(u32 code, u32 bd)
+ 		cpuRegs.CP0.n.Status.b.EXL = 1;
+ 		if (bd)
+ 		{
+-			Console.Warning("branch delay!!");
+ 			cpuRegs.CP0.n.EPC = cpuRegs.pc - 4;
+ 			cpuRegs.CP0.n.Cause |= 0x80000000;
+ 		}
+@@ -165,7 +172,28 @@ __ri void cpuException(u32 code, u32 bd)
+ 	cpuUpdateOperationMode();
+ }
+ 
+-void cpuTlbMiss(u32 addr, u32 bd, u32 excode)
++__ri void cpuException(u32 code, u32 bd)
++{
++	cpuExceptionAt(code, bd, false);
++}
++
++static void cpuSetBadVAddr(u32 addr)
++{
++	cpuRegs.CP0.n.BadVAddr = addr;
++	cpuRegs.CP0.n.Context &= 0xFF80000F;
++	cpuRegs.CP0.n.Context |= (addr >> 9) & 0x007FFFF0;
++}
++
++// Address error. Needs the interpreter (cancels the instruction).
++void cpuAddressError(u32 addr, bool store)
++{
++	cpuSetBadVAddr(addr);
++	cpuRegs.pc -= 4;
++	cpuException(store ? EXC_CODE_AdES : EXC_CODE_AdEL, cpuRegs.branch);
++	Cpu->CancelInstruction();
++}
++
++static void cpuTlbMiss(u32 addr, u32 bd, u32 excode, bool general = false)
+ {
+ 	// Avoid too much spamming on the interpreter
+ 	if (Cpu != &intCpu || IsDebugBuild) {
+@@ -173,13 +201,11 @@ void cpuTlbMiss(u32 addr, u32 bd, u32 excode)
+ 				cpuRegs.pc, cpuRegs.cycle, addr, cpuRegs.CP0.n.Status.val, excode);
+ 	}
+ 
+-	cpuRegs.CP0.n.BadVAddr = addr;
+-	cpuRegs.CP0.n.Context &= 0xFF80000F;
+-	cpuRegs.CP0.n.Context |= (addr >> 9) & 0x007FFFF0;
++	cpuSetBadVAddr(addr);
+ 	cpuRegs.CP0.n.EntryHi = (addr & 0xFFFFE000) | (cpuRegs.CP0.n.EntryHi & 0x1FFF);
+ 
+ 	cpuRegs.pc -= 4;
+-	cpuException(excode, bd);
++	cpuExceptionAt(excode, bd, general);
+ }
+ 
+ void cpuTlbMissR(u32 addr, u32 bd) {
+diff --git a/pcsx2/R5900.h b/pcsx2/R5900.h
+index f0e40f7..08c942f 100644
+--- a/pcsx2/R5900.h
++++ b/pcsx2/R5900.h
+@@ -280,6 +280,17 @@ extern cachedTlbs_t cachedTlbs;
+ static cpuRegisters& cpuRegs = _cpuRegistersPack.cpuRegs;
+ static fpuRegisters& fpuRegs = _cpuRegistersPack.fpuRegs;
+ 
++// True if the current CPU mode may not access addr (user or supervisor mode).
++static __fi bool cpuAddrBad(u32 addr)
++{
++	const u32 st = cpuRegs.CP0.n.Status.val;
++	if ((st & 0x6) || !(st & 0x18))
++		return false;
++	if ((st & 0x18) == 0x8)
++		return addr >= 0x80000000 && (addr < 0xc0000000 || addr >= 0xe0000000);
++	return addr >= 0x80000000;
++}
++
+ extern bool eeEventTestIsActive;
+ 
+ void intUpdateCPUCycles();
+@@ -398,6 +409,7 @@ extern uint dmacInterrupt();
+ 
+ extern void cpuReset();
+ extern void cpuException(u32 code, u32 bd);
++extern void cpuAddressError(u32 addr, bool store);
+ extern void cpuTlbMissR(u32 addr, u32 bd);
+ extern void cpuTlbMissW(u32 addr, u32 bd);
+ extern void cpuTestHwInts();
+diff --git a/pcsx2/R5900OpcodeImpl.cpp b/pcsx2/R5900OpcodeImpl.cpp
+index fecebec..2b89276 100644
+--- a/pcsx2/R5900OpcodeImpl.cpp
++++ b/pcsx2/R5900OpcodeImpl.cpp
+@@ -28,7 +28,8 @@ static __fi bool _add64_Overflow( s64 x, s64 y, s64 &ret )
+ 	// other method below is like 5-10 times slower).
+ 
+ 	if( ((~(x^y))&(x^result)) < 0 ) {
+-		cpuException(0x30, cpuRegs.branch);		// fixme: is 0x30 right for overflow??
++		cpuRegs.pc -= 4;
++		cpuException(0x30, cpuRegs.branch);
+ 		return true;
+ 	}
+ 
+@@ -51,6 +52,7 @@ static __fi bool _add32_Overflow( s32 x, s32 y, s64 &ret )
+ 
+ 	// If bit32 != bit31 then we have an overflow.
+ 	if( (result.UL[0]>>31) != (result.UL[1] & 1) ) {
++		cpuRegs.pc -= 4;
+ 		cpuException(0x30, cpuRegs.branch);
+ 		return true;
+ 	}
+@@ -258,13 +260,16 @@ void COP2()
+ 	Int_COP2PrintTable[_Rs_]();
+ }
+ 
+-void Unknown() {
+-	CPU_LOG("%8.8lx: Unknown opcode called", cpuRegs.pc);
++static void ReservedInstruction()
++{
++	cpuRegs.pc -= 4;
++	cpuException(EXC_CODE_Ri, cpuRegs.branch);
+ }
+ 
+-void MMI_Unknown() { Console.Warning("Unknown MMI opcode called"); }
+-void COP0_Unknown() { Console.Warning("Unknown COP0 opcode called"); }
+-void COP1_Unknown() { Console.Warning("Unknown FPU/COP1 opcode called"); }
++void Unknown() { ReservedInstruction(); }
++void MMI_Unknown() { ReservedInstruction(); }
++void COP0_Unknown() { ReservedInstruction(); }
++void COP1_Unknown() { ReservedInstruction(); }
+ 
+ 
+ 
+@@ -507,19 +512,17 @@ void DSRLV(){ if (!_Rd_) return; cpuRegs.GPR.r[_Rd_].UD[0] = (u64)(cpuRegs.GPR.r
+ //    exceptions, since the lower bits of the address are used to determine the portions
+ //    of the address/register operations.
+ 
+-__noinline static void RaiseAddressError(u32 addr, bool store)
++// Raises an address error if addr is not aligned (align = size - 1) or not allowed in the current mode.
++static __fi void CheckAddr(u32 addr, u32 align, bool store)
+ {
+-	const std::string message(fmt::format("Address Error, addr=0x{:x} [{}]", addr, store ? "store" : "load"));
+-
+-	// TODO: This doesn't actually get raised in the CPU yet.
+-	Console.Error(message);
+-
+-	Cpu->CancelInstruction();
++	if ((addr & align) || cpuAddrBad(addr)) [[unlikely]]
++		cpuAddressError(addr, store);
+ }
+ 
+ void LB()
+ {
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
++	CheckAddr(addr, 0, false);
+ 	s8 temp = memRead8(addr);
+ 
+ 	if (!_Rt_) return;
+@@ -536,6 +539,7 @@ void LB()
+ void LBU()
+ {
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
++	CheckAddr(addr, 0, false);
+ 	u8 temp = memRead8(addr);
+ 
+ 	if (!_Rt_) return;
+@@ -553,8 +557,7 @@ void LH()
+ {
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
+ 
+-	if (addr & 1) [[unlikely]]
+-		RaiseAddressError(addr, false);
++	CheckAddr(addr, 1, false);
+ 
+ 	s16 temp = memRead16(addr);
+ 
+@@ -573,8 +576,7 @@ void LHU()
+ {
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
+ 
+-	if (addr & 1) [[unlikely]]
+-		RaiseAddressError(addr, false);
++	CheckAddr(addr, 1, false);
+ 
+ 	u16 temp = memRead16(addr);
+ 
+@@ -593,8 +595,7 @@ void LW()
+ {
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
+ 
+-	if (addr & 3) [[unlikely]]
+-		RaiseAddressError(addr, false);
++	CheckAddr(addr, 3, false);
+ 
+ 	u32 temp = memRead32(addr);
+ 
+@@ -613,8 +614,7 @@ void LWU()
+ {
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
+ 
+-	if (addr & 3) [[unlikely]]
+-		RaiseAddressError(addr, false);
++	CheckAddr(addr, 3, false);
+ 
+ 	u32 temp = memRead32(addr);
+ 
+@@ -630,6 +630,7 @@ static const u8 LWR_SHIFT[4] = { 0, 8, 16, 24 };
+ void LWL()
+ {
+ 	s32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
++	CheckAddr(addr, 0, false);
+ 	u32 shift = addr & 3;
+ 
+ 	u32 mem = memRead32(addr & ~3);
+@@ -654,6 +655,7 @@ void LWL()
+ void LWR()
+ {
+ 	s32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
++	CheckAddr(addr, 0, false);
+ 	u32 shift = addr & 3;
+ 
+ 	u32 mem = memRead32(addr & ~3);
+@@ -701,8 +703,7 @@ void LD()
+ {
+     s32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
+ 
+-	if (addr & 7) [[unlikely]]
+-		RaiseAddressError(addr, false);
++	CheckAddr(addr, 7, false);
+ 
+ 	cpuRegs.GPR.r[_Rt_].UD[0] = memRead64(addr);
+ }
+@@ -723,6 +724,7 @@ static const u8 LDL_SHIFT[8] = { 56, 48, 40, 32, 24, 16, 8, 0 };
+ void LDL()
+ {
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
++	CheckAddr(addr, 0, false);
+ 	u32 shift = addr & 7;
+ 
+ 	u64 mem = memRead64(addr & ~7);
+@@ -735,6 +737,7 @@ void LDL()
+ void LDR()
+ {
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
++	CheckAddr(addr, 0, false);
+ 	u32 shift = addr & 7;
+ 
+ 	u64 mem = memRead64(addr & ~7);
+@@ -750,12 +753,14 @@ void LQ()
+ 	// an address error due to unaligned access isn't possible like it is on other loads/stores.
+ 
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
++	CheckAddr(addr, 0, false);
+ 	memRead128(addr & ~0xf, (u128*)gpr_GetWritePtr(_Rt_));
+ }
+ 
+ void SB()
+ {
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
++	CheckAddr(addr, 0, true);
+ 	memWrite8(addr, cpuRegs.GPR.r[_Rt_].UC[0]);
+ }
+ 
+@@ -763,8 +768,7 @@ void SH()
+ {
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
+ 
+-	if (addr & 1) [[unlikely]]
+-		RaiseAddressError(addr, true);
++	CheckAddr(addr, 1, true);
+ 
+ 	memWrite16(addr, cpuRegs.GPR.r[_Rt_].US[0]);
+ }
+@@ -773,8 +777,7 @@ void SW()
+ {
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
+ 
+-	if (addr & 3) [[unlikely]]
+-		RaiseAddressError(addr, true);
++	CheckAddr(addr, 3, true);
+ 
+   memWrite32(addr, cpuRegs.GPR.r[_Rt_].UL[0]);
+ }
+@@ -788,6 +791,7 @@ static const u8 SWL_SHIFT[4] = { 24, 16, 8, 0 };
+ void SWL()
+ {
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
++	CheckAddr(addr, 0, true);
+ 	u32 shift = addr & 3;
+ 	u32 mem = memRead32( addr & ~3 );
+ 
+@@ -808,6 +812,7 @@ void SWL()
+ 
+ void SWR() {
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
++	CheckAddr(addr, 0, true);
+ 	u32 shift = addr & 3;
+ 	u32 mem = memRead32(addr & ~3);
+ 
+@@ -830,8 +835,7 @@ void SD()
+ {
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
+ 
+-	if (addr & 7) [[unlikely]]
+-		RaiseAddressError(addr, true);
++	CheckAddr(addr, 7, true);
+ 
+     memWrite64(addr,cpuRegs.GPR.r[_Rt_].UD[0]);
+ }
+@@ -851,6 +855,7 @@ static const u8 SDR_SHIFT[8] = { 0, 8, 16, 24, 32, 40, 48, 56 };
+ void SDL()
+ {
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
++	CheckAddr(addr, 0, true);
+ 	u32 shift = addr & 7;
+ 	u64 mem = memRead64(addr & ~7);
+ 	mem = (cpuRegs.GPR.r[_Rt_].UD[0] >> SDL_SHIFT[shift]) |
+@@ -862,6 +867,7 @@ void SDL()
+ void SDR()
+ {
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
++	CheckAddr(addr, 0, true);
+ 	u32 shift = addr & 7;
+ 	u64 mem = memRead64(addr & ~7);
+ 	mem = (cpuRegs.GPR.r[_Rt_].UD[0] << SDR_SHIFT[shift]) |
+@@ -875,6 +881,7 @@ void SQ()
+ 	// an address error due to unaligned access isn't possible like it is on other loads/stores.
+ 
+ 	u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + _Imm_;
++	CheckAddr(addr, 0, true);
+ 	memWrite128(addr & ~0xf, cpuRegs.GPR.r[_Rt_].UQ);
+ }
+ 
+@@ -1237,7 +1244,6 @@ void PREF()
+ static void trap(u16 code=0)
+ {
+ 	cpuRegs.pc -= 4;
+-	Console.Warning("Trap exception at 0x%08x", cpuRegs.pc);
+ 	cpuException(0x34, cpuRegs.branch);
+ }
+ 
+diff --git a/pcsx2/VU0.cpp b/pcsx2/VU0.cpp
+index fb54b46..af52dae 100644
+--- a/pcsx2/VU0.cpp
++++ b/pcsx2/VU0.cpp
+@@ -94,6 +94,8 @@ namespace OpcodeImpl
+ 	void LQC2() {
+ 		vu0Sync();
+ 		u32 addr = cpuRegs.GPR.r[_Rs_].UL[0] + (s16)cpuRegs.code;
++		if (cpuAddrBad(addr)) [[unlikely]]
++			cpuAddressError(addr, false);
+ 		if (_Ft_) {
+ 			memRead128(addr, VU0.VF[_Ft_].UQ);
+ 		} else {
+@@ -108,6 +110,8 @@ namespace OpcodeImpl
+ 	void SQC2() {
+ 		vu0Sync();
+ 		u32 addr = _Imm_ + cpuRegs.GPR.r[_Rs_].UL[0];
++		if (cpuAddrBad(addr)) [[unlikely]]
++			cpuAddressError(addr, true);
+ 		memWrite128(addr, VU0.VF[_Ft_].UQ);
+ 	}
+ }}}

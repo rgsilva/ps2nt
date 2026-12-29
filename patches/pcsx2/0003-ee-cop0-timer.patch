@@ -1,0 +1,249 @@
+Subject: [PATCH 3/5] EE interpreter: Random/Wired, CP0 write masks, Count/Compare timer, live Cause.IP
+
+ pcsx2/COP0.cpp        | 76 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------
+ pcsx2/Interpreter.cpp |  5 +++++
+ pcsx2/R5900.cpp       | 56 +++++++++++++++++++++++++++++++++++-----------------
+ pcsx2/R5900.h         |  4 ++++
+ 4 files changed, 114 insertions(+), 27 deletions(-)
+
+diff --git a/pcsx2/COP0.cpp b/pcsx2/COP0.cpp
+index 3e2614b..38708d7 100644
+--- a/pcsx2/COP0.cpp
++++ b/pcsx2/COP0.cpp
+@@ -331,6 +331,18 @@ static void WriteCP0EntryHi(u32 value)
+ 	}
+ }
+ 
++// Random counts down once per cycle in [Wired, 47]. A write to Wired sets it to 47.
++static u64 s_randomBase;
++
++static u32 ReadCP0Random()
++{
++	const u32 wired = cpuRegs.CP0.n.Wired & 0x3f;
++	if (wired >= 47)
++		return 47;
++	const u64 now = cpuRegs.cycle + intGetPendingCycles();
++	return 47 - static_cast<u32>((now - s_randomBase) % (48 - wired));
++}
++
+ __inline u32 ConvertPageMask(const u32 PageMask)
+ {
+ 	const u32 mask = std::popcount(PageMask >> 13);
+@@ -456,7 +468,7 @@ namespace COP0 {
+ 
+ 	void TLBWR()
+ 	{
+-		const u8 j = cpuRegs.CP0.n.Random & 0x3f;
++		const u8 j = ReadCP0Random();
+ 
+ 		if (j > 47)
+ 		{
+@@ -498,10 +510,32 @@ namespace COP0 {
+ 		//if(bExecBIOS == FALSE && _Rd_ == 25) Console.WriteLn("MFC0 _Rd_ %x = %x", _Rd_, cpuRegs.CP0.r[_Rd_]);
+ 		switch (_Rd_)
+ 		{
++			case 1:
++				cpuRegs.GPR.r[_Rt_].SD[0] = (s32)ReadCP0Random();
++				break;
++
++			case 7:
++				cpuRegs.GPR.r[_Rt_].SD[0] = (s32)cpuRegs.CP0.n.Wired;
++				break;
++
+ 			case 12:
+ 				cpuRegs.GPR.r[_Rt_].SD[0] = (s32)(cpuRegs.CP0.r[_Rd_] & 0xf0c79c1f);
+ 				break;
+ 
++			case 13:
++				cpuRegs.GPR.r[_Rt_].SD[0] = (s32)cpuReadCause();
++				break;
++
++			case 17:
++			case 18:
++			case 19:
++				cpuRegs.GPR.r[_Rt_].SD[0] = (s32)cpuRegs.CP0.n.Config;
++				break;
++
++			case 31:
++				cpuRegs.GPR.r[_Rt_].SD[0] = (s32)cpuRegs.CP0.n.PRid;
++				break;
++
+ 			case 25:
+ 				if (0 == (_Imm_ & 1)) // MFPS, register value ignored
+ 				{
+@@ -526,15 +560,9 @@ cpuRegs.PERF.n.pccr, cpuRegs.PERF.n.pcr0, cpuRegs.PERF.n.pcr1, _Imm_ & 0x3F);*/
+ 				break;
+ 
+ 			case 9:
+-			{
+-				s64 incr = cpuRegs.cycle - cpuRegs.lastCOP0Cycle;
+-				if (incr == 0)
+-					incr++;
+-				cpuRegs.CP0.n.Count += incr;
+-				cpuRegs.lastCOP0Cycle = cpuRegs.cycle;
++				cpuUpdateCount();
+ 				if (!_Rt_)
+ 					break;
+-			}
+ 				[[fallthrough]];
+ 
+ 			default:
+@@ -547,8 +575,38 @@ cpuRegs.PERF.n.pccr, cpuRegs.PERF.n.pcr0, cpuRegs.PERF.n.pcr1, _Imm_ & 0x3F);*/
+ 		//if(bExecBIOS == FALSE && _Rd_ == 25) Console.WriteLn("MTC0 _Rd_ %x = %x", _Rd_, cpuRegs.CP0.r[_Rd_]);
+ 		switch (_Rd_)
+ 		{
++			case 1:
++				break;
++
++			case 2:
++				cpuRegs.CP0.n.EntryLo0 = cpuRegs.GPR.r[_Rt_].UL[0] & 0x83ffffff;
++				break;
++
++			case 3:
++				cpuRegs.CP0.n.EntryLo1 = cpuRegs.GPR.r[_Rt_].UL[0] & 0x03ffffff;
++				break;
++
++			case 4:
++				cpuRegs.CP0.n.Context = (cpuRegs.CP0.n.Context & 0x007ffff0) | (cpuRegs.GPR.r[_Rt_].UL[0] & 0xff800000);
++				break;
++
++			case 5:
++				cpuRegs.CP0.n.PageMask = cpuRegs.GPR.r[_Rt_].UL[0] & 0x01ffe000;
++				break;
++
++			case 6:
++				cpuRegs.CP0.n.Wired = cpuRegs.GPR.r[_Rt_].UL[0] & 0x3f;
++				s_randomBase = cpuRegs.cycle + intGetPendingCycles();
++				break;
++
++			case 11:
++				cpuUpdateCount();
++				cpuRegs.CP0.n.Compare = cpuRegs.GPR.r[_Rt_].UL[0];
++				g_eeTimerPending = false;
++				break;
++
+ 			case 9:
+-				cpuRegs.lastCOP0Cycle = cpuRegs.cycle;
++				cpuRegs.lastCOP0Cycle = cpuRegs.cycle + intGetPendingCycles();
+ 				cpuRegs.CP0.r[9] = cpuRegs.GPR.r[_Rt_].UL[0];
+ 				break;
+ 
+diff --git a/pcsx2/Interpreter.cpp b/pcsx2/Interpreter.cpp
+index fd072b1..ebaec15 100644
+--- a/pcsx2/Interpreter.cpp
++++ b/pcsx2/Interpreter.cpp
+@@ -61,6 +61,11 @@ void intUpdateCPUCycles()
+ 	}
+ }
+ 
++u32 intGetPendingCycles()
++{
++	return (Cpu == &intCpu) ? (cpuBlockCycles >> 3) : 0;
++}
++
+ // These macros are used to assemble the repassembler functions
+ 
+ void intBreakpoint(bool memcheck)
+diff --git a/pcsx2/R5900.cpp b/pcsx2/R5900.cpp
+index b9e5a6e..82d0ea4 100644
+--- a/pcsx2/R5900.cpp
++++ b/pcsx2/R5900.cpp
+@@ -39,6 +39,8 @@ alignas(16) cpuRegistersPack _cpuRegistersPack;
+ alignas(16) tlbs tlb[48];
+ cachedTlbs_t cachedTlbs;
+ 
++bool g_eeTimerPending = false;
++
+ R5900cpu *Cpu = NULL;
+ 
+ static constexpr uint eeWaitCycles = 3072;
+@@ -72,6 +74,7 @@ void cpuReset()
+ 	fpuRegs.fprc[31]		= 0x01000001; // fpu Status/Control
+ 
+ 	cpuRegs.nextEventCycle = cpuRegs.cycle + 4;
++	g_eeTimerPending = false;
+ 	EEsCycle = 0;
+ 	EEoCycle = cpuRegs.cycle;
+ 
+@@ -384,24 +387,6 @@ static __fi bool _cpuTestInterrupts()
+ 		return false;
+ }
+ 
+-static __fi void _cpuTestTIMR()
+-{
+-	cpuRegs.CP0.n.Count += cpuRegs.cycle - cpuRegs.lastCOP0Cycle;
+-	cpuRegs.lastCOP0Cycle = cpuRegs.cycle;
+-
+-	// fixme: this looks like a hack to make up for the fact that the TIMR
+-	// doesn't yet have a proper mechanism for setting itself up on a nextEventCycle.
+-	// A proper fix would schedule the TIMR to trigger at a specific cycle anytime
+-	// the Count or Compare registers are modified.
+-
+-	if ( (cpuRegs.CP0.n.Status.val & 0x8000) &&
+-		cpuRegs.CP0.n.Count >= cpuRegs.CP0.n.Compare && cpuRegs.CP0.n.Count < cpuRegs.CP0.n.Compare+1000 )
+-	{
+-		Console.WriteLn( Color_Magenta, "timr intr: %x, %x", cpuRegs.CP0.n.Count, cpuRegs.CP0.n.Compare);
+-		cpuException(0x808000, cpuRegs.branch);
+-	}
+-}
+-
+ static __fi void _cpuTestPERF()
+ {
+ 	// Perfs are updated when read by games (COP0's MFC0/MTC0 instructions), so we need
+@@ -425,6 +410,41 @@ static bool cpuIntsEnabled(int Interrupt)
+ 		!cpuRegs.CP0.n.Status.b.EXL && (cpuRegs.CP0.n.Status.b.ERL == 0);
+ }
+ 
++// Adds the cycles since the last update to Count. Sets the timer interrupt when Count reaches Compare.
++void cpuUpdateCount()
++{
++	const u64 now = cpuRegs.cycle + intGetPendingCycles();
++	if (static_cast<s64>(now - cpuRegs.lastCOP0Cycle) <= 0)
++		return;
++	const u32 old = cpuRegs.CP0.n.Count;
++	const u32 inc = static_cast<u32>(now - cpuRegs.lastCOP0Cycle);
++	cpuRegs.CP0.n.Count = old + inc;
++	cpuRegs.lastCOP0Cycle = now;
++	if (cpuRegs.CP0.n.Compare - old - 1 < inc)
++		g_eeTimerPending = true;
++}
++
++// Cause with IP2 (INTC), IP3 (DMAC) and IP7 (timer) from the current interrupt lines.
++u32 cpuReadCause()
++{
++	u32 cause = cpuRegs.CP0.n.Cause & ~0x8c00;
++	if (psHu32(INTC_STAT) & psHu32(INTC_MASK))
++		cause |= 0x400;
++	if ((psHu16(DMAC_STAT + 2) & psHu16(DMAC_STAT)) || (psHu16(DMAC_STAT) & 0x8000))
++		cause |= 0x800;
++	cpuUpdateCount();
++	if (g_eeTimerPending)
++		cause |= 0x8000;
++	return cause;
++}
++
++static __fi void _cpuTestTIMR()
++{
++	cpuUpdateCount();
++	if (g_eeTimerPending && cpuIntsEnabled(0x8000))
++		cpuException(0x8000, cpuRegs.branch);
++}
++
+ // Shared portion of the branch test, called from both the Interpreter
+ // and the recompiler.  (moved here to help alleviate redundant code)
+ __fi void _cpuEventTest_Shared()
+diff --git a/pcsx2/R5900.h b/pcsx2/R5900.h
+index 3a6185f..67d9b7b 100644
+--- a/pcsx2/R5900.h
++++ b/pcsx2/R5900.h
+@@ -415,6 +415,10 @@ extern void cpuTlbMissW(u32 addr, u32 bd);
+ extern int cpuTlbLookup(u32 addr);
+ extern void cpuTlbFault(u32 addr, bool store);
+ extern void cpuTestHwInts();
++extern void cpuUpdateCount();
++extern u32 cpuReadCause();
++extern bool g_eeTimerPending;
++extern u32 intGetPendingCycles();
+ extern void cpuClearInt(uint n);
+ extern void GoemonPreloadTlb();
+ extern void GoemonUnloadTlb(u32 key);

@@ -1,0 +1,334 @@
+diff -ru orig/iop/usb/usbd/src/device.c edit/iop/usb/usbd/src/device.c
+--- a/iop/usb/usbd/src/device.c	2026-12-25 23:23:38.451939602 -0300
++++ b/iop/usb/usbd/src/device.c	2026-12-25 23:25:52.680591064 -0300
+@@ -14,7 +14,7 @@
+ static void requestDeviceDescriptor(UsbdIoRequest_t *req);
+ static void hubSetFuncAddress(void *userdata);
+ 
+-static const char *usbdVersionString = "Version 1.6.0";
++static const char *usbdVersionString = "Version 1.6.0, ps2nt hub fixes 1";
+ 
+ void *doGetDeviceStaticDescriptor(int devId, void *data, u8 type)
+ {
+@@ -222,7 +222,7 @@
+ 	readLen = fetchDesc_2 ? READ_UINT16(&destdata->wTotalLength) : 4;
+ 	if ( (u8 *)dev->m_staticDeviceDescPtr + usbConfig.m_maxStaticDescSize < (u8 *)(&destdata->bLength + readLen) )
+ 	{
+-		dbg_printf("USBD: UsbdDevice_t ignored, UsbdDevice_t descriptors too large\n");
++		usbd_log("device %d ignored: descriptors larger than %d bytes (conf=)\n", dev->m_id, usbConfig.m_maxStaticDescSize);
+ 		return;  // buffer is too small, silently ignore the device
+ 	}
+ 	if ( curDescNum_1 < staticDeviceDescPtr->bNumConfigurations )
+@@ -262,7 +262,7 @@
+ 	dev = req->m_correspEndpoint->m_correspDevice;
+ 	if ( req->m_resultCode != USB_RC_OK )
+ 	{
+-		dbg_printf("unable to read device descriptor, err %d\n", req->m_resultCode);
++		usbd_log("device %d: device descriptor error %x, port reset again\n", dev->m_id, req->m_resultCode);
+ 		killDevice(req->m_correspEndpoint->m_correspDevice, req->m_correspEndpoint);
+ 		return;
+ 	}
+@@ -320,7 +320,7 @@
+ 	dev = req->m_correspEndpoint->m_correspDevice;
+ 	if ( req->m_resultCode == USB_RC_NORESPONSE )
+ 	{
+-		dbg_printf("device not responding\n");
++		usbd_log("device %d: no answer to SET_ADDRESS, retry in %d ms\n", dev->m_id, (int)(dev->m_functionDelay << 1));
+ 		dev->m_functionDelay <<= 1;
+ 		if ( dev->m_functionDelay > 0x500 )
+ 		{
+diff -ru orig/iop/usb/usbd/src/hub.c edit/iop/usb/usbd/src/hub.c
+--- a/iop/usb/usbd/src/hub.c	2026-12-25 23:23:38.451939602 -0300
++++ b/iop/usb/usbd/src/hub.c	2026-12-25 23:25:38.425628401 -0300
+@@ -44,6 +44,9 @@
+ 	res = hubBufferList;
+ 	hubBufferList = hubBufferList->m_next;
+ 	res->m_desc.bDescriptorType = 0;
++	res->m_scanMask = 0;
++	res->m_errors = 0;
++	res->m_retryTimer.m_isActive = 0;
+ 	res->m_statusIoReq.m_busyFlag = 0;
+ 	res->m_controlIoReq.m_busyFlag = 0;
+ 	res->m_curAllocatedCount = hubAllocatedCount;
+@@ -57,11 +60,13 @@
+ 	hubBufferList = hub;
+ }
+ 
++/* ps2nt: port numbers start at 1 (hubSetupPorts attaches port 1 first); the upstream loop
++   (port > 0) returned the device of port + 1, and NULL for the last port */
+ static UsbdDevice_t *fetchPortElemByNumber(UsbdDevice_t *hub, int port)
+ {
+ 	UsbdDevice_t *res;
+ 
+-	for ( res = hub->m_childListStart; res && port > 0; port -= 1, res = res->m_next )
++	for ( res = hub->m_childListStart; res && port > 1; port -= 1, res = res->m_next )
+ 	{
+ 	}
+ 	return res;
+@@ -74,14 +79,43 @@
+ 		dbg_printf("getHubStatusChange: StatusChangeEP IoReq is busy!\n");
+ 		return;
+ 	}
++	if ( dev->m_scanMask && dev->m_hubStatusCounter == 0 )
++	{
++		/* ps2nt: ports read without a change report (a device connected before this usbd
++		   started: some hubs report no connect change for it after their reset) */
++		dev->m_statusChangeInfo[0] = (u8)dev->m_scanMask;
++		dev->m_statusChangeInfo[1] = (u8)(dev->m_scanMask >> 8);
++		dev->m_statusIoReq.m_resultCode = USB_RC_OK;
++		hubStatusChangeCallback(&dev->m_statusIoReq);
++		return;
++	}
++	/* bit 0 is the hub, bits 1..n the ports (upstream: (n + 7) >> 3 lost port 8) */
+ 	attachIoReqToEndpoint(
+ 		dev->m_statusChangeEp,
+ 		&dev->m_statusIoReq,
+ 		dev->m_statusChangeInfo,
+-		(int)(dev->m_numChildDevices + 7) >> 3,
++		(int)(dev->m_numChildDevices + 8) >> 3,
+ 		hubStatusChangeCallback);
+ }
+ 
++static void hubRetryCb(void *arg)
++{
++	getHubStatusChange((UsbdUsbHub_t *)arg);
++}
++
++/* ps2nt: an error in the hub state machine; upstream returned and the hub was never polled
++   again. Polling starts again after 100 ms (1 s after 10 errors in a row, none after 50). */
++static void hubRetry(UsbdUsbHub_t *dev, const char *what, int rc)
++{
++	if ( rc == USB_RC_ABORTED )
++		return; /* the hub's endpoints are being removed (hub unplugged) */
++	dev->m_errors += 1;
++	usbd_log("hub %d: %s error %x (%u in a row)%s\n", dev->m_dev->m_id, what, rc, (unsigned int)dev->m_errors,
++		dev->m_errors > 50 ? ", hub given up" : "");
++	if ( dev->m_errors <= 50 )
++		addTimerCallback(&dev->m_retryTimer, hubRetryCb, dev, dev->m_errors < 10 ? 100 : 1000);
++}
++
+ static void hubControlTransfer(
+ 	UsbdUsbHub_t *hubDev,
+ 	u8 requestType,
+@@ -113,15 +147,18 @@
+ 	feature = -1;
+ 	if ( req->m_resultCode != USB_RC_OK )
+ 	{
+-		dbg_printf("HubGetPortStatusCallback res %d\n", req->m_resultCode);
++		dev->m_scanMask |= BIT(dev->m_portCounter);
++		hubRetry(dev, "port status", req->m_resultCode);
+ 		return;
+ 	}
++	dev->m_errors = 0;
+ 	dbg_printf("port status change: %d: %08X\n", dev->m_portCounter, dev->m_portStatusChange);
+ 	if ( (dev->m_portStatusChange & BIT(C_PORT_CONNECTION)) != 0 )
+ 	{
+ 		port = fetchPortElemByNumber(dev->m_controlEp->m_correspDevice, dev->m_portCounter);
+ 		if ( !port )
+ 		{
++			usbd_log("hub %d: change on port %d, no such port\n", dev->m_dev->m_id, (int)dev->m_portCounter);
+ 			hubStatusChangeCallback(&dev->m_statusIoReq);
+ 			return;
+ 		}
+@@ -170,20 +207,22 @@
+ 			dbg_printf("Hub Port CCS\n");
+ 			if ( port->m_deviceStatus == DEVICE_NOTCONNECTED )
+ 			{
+-				dbg_printf("resetting dev\n");
++				usbd_log("hub %d port %d: device connected\n", dev->m_dev->m_id, (int)dev->m_portCounter);
+ 				port->m_deviceStatus = DEVICE_CONNECTED;
+ 				addTimerCallback(&port->m_timer, (TimerCallback)hubResetDevice, port, 501);
+ 				return;
+ 			}
+ 			if ( port->m_deviceStatus == DEVICE_RESETPENDING && (dev->m_portStatusChange & BIT(PORT_ENABLE)) != 0 )
+ 			{
+-				dbg_printf("hub port reset done, opening control EP\n");
+ 				port->m_deviceStatus = DEVICE_RESETCOMPLETE;
+ 				port->m_isLowSpeedDevice = (dev->m_portStatusChange & BIT(PORT_LOW_SPEED)) != 0;
++				usbd_log("hub %d port %d: reset done, %s speed\n", dev->m_dev->m_id, (int)dev->m_portCounter,
++					port->m_isLowSpeedDevice ? "low" : (dev->m_portStatusChange & BIT(10)) ? "high" : "full");
+ 				if ( openDeviceEndpoint(port, NULL, 0) )
+ 					hubTimedSetFuncAddress(port);
+ 				else
+-					dbg_printf("Can't open default control ep.\n");
++					usbd_log("hub %d port %d: cannot open the control endpoint\n", dev->m_dev->m_id,
++						(int)dev->m_portCounter);
+ 				dev->m_hubStatusCounter = 0;
+ 			}
+ 		}
+@@ -198,12 +237,32 @@
+ 
+ static void hubDeviceResetCallback(UsbdIoRequest_t *arg)
+ {
++	UsbdUsbHub_t *hub;
++	UsbdDevice_t *port;
++	int portNo;
++
++	hub = (UsbdUsbHub_t *)arg->m_userCallbackArg;
+ 	if ( arg->m_resultCode != USB_RC_OK )
+ 	{
+-		dbg_printf("port reset err: %d\n", arg->m_resultCode);
++		/* ps2nt: upstream returned here: the port stayed "reset pending", the global reset lock
++		   (m_delayResets) stayed set and no other device anywhere was reset again */
++		portNo = (int)hub->m_hubStatusCounter;
++		port = fetchPortElemByNumber(hub->m_controlEp->m_correspDevice, portNo);
++		hub->m_scanMask |= BIT(portNo);
++		hub->m_hubStatusCounter = 0;
++		if ( port && port->m_deviceStatus == DEVICE_RESETPENDING )
++			port->m_deviceStatus = DEVICE_NOTCONNECTED;
++		hubRetry(hub, "port reset", arg->m_resultCode);
++		if ( port )
++			checkDelayedResets(port);
+ 		return;
+ 	}
+-	getHubStatusChange((UsbdUsbHub_t *)arg->m_userCallbackArg);
++	getHubStatusChange(hub);
++}
++
++static void hubResetDevicePortRetry(void *arg)
++{
++	hubResetDevicePort((UsbdDevice_t *)arg);
+ }
+ 
+ void hubResetDevicePort(UsbdDevice_t *dev)
+@@ -211,7 +270,15 @@
+ 	UsbdUsbHub_t *privDataField;
+ 
+ 	privDataField = (UsbdUsbHub_t *)dev->m_parent->m_privDataField;
++	if ( privDataField->m_controlIoReq.m_busyFlag )
++	{
++		/* ps2nt: upstream dropped the reset when the hub's control request was busy (the port
++		   stayed "reset pending" with the global reset lock set): try again in 10 ms */
++		addTimerCallback(&dev->m_timer, hubResetDevicePortRetry, dev, 10);
++		return;
++	}
+ 	privDataField->m_hubStatusCounter = dev->m_attachedToPortNo;
++	usbd_log("hub %d port %d: reset\n", privDataField->m_dev->m_id, (int)dev->m_attachedToPortNo);
+ 	hubControlTransfer(
+ 		privDataField,
+ 		USB_DIR_OUT | USB_RT_PORT,
+@@ -259,6 +326,7 @@
+ 	dev = (UsbdUsbHub_t *)req->m_userCallbackArg;
+ 	if ( req->m_resultCode != USB_RC_OK )
+ 	{
++		hubRetry(dev, "hub status", req->m_resultCode);
+ 		return;
+ 	}
+ 	if ( (dev->m_hubStatusChange & BIT(C_HUB_LOCAL_POWER)) != 0 )
+@@ -304,7 +372,7 @@
+ 	dev = (UsbdUsbHub_t *)req->m_userCallbackArg;
+ 	if ( req->m_resultCode != USB_RC_OK )
+ 	{
+-		dbg_printf("hubStatusChangeCallback, iores %d\n", req->m_resultCode);
++		hubRetry(dev, "status change", req->m_resultCode);
+ 		return;
+ 	}
+ 	if ( (dev->m_statusChangeInfo[0] & 1) != 0 )
+@@ -347,6 +415,7 @@
+ 		return;
+ 	}
+ 	dev->m_statusChangeInfo[port >> 3] &= ~BIT(port & 7);
++	dev->m_scanMask &= ~BIT(port);
+ 	dev->m_portCounter = port;
+ 	hubControlTransfer(
+ 		dev,
+@@ -368,11 +437,24 @@
+ 	// there is no result to check if this is the first call for this hub
+ 	if ( (int)dev->m_portCounter > 0 && req->m_resultCode != USB_RC_OK )
+ 	{
+-		return;
++		/* ps2nt: upstream stopped here (hub dead); the other ports still get power */
++		usbd_log("hub %d port %d: power on error %x\n", dev->m_dev->m_id, (int)dev->m_portCounter, req->m_resultCode);
+ 	}
+ 	dev->m_portCounter += 1;
+ 	if ( ((int)dev->m_numChildDevices < (int)dev->m_portCounter) || usbConfig.m_maxPortsPerHub < (int)dev->m_portCounter )
+-		getHubStatusChange(dev);
++	{
++		u32 i;
++		int delay;
++
++		/* ps2nt: every port is read once after power-good (bPwrOn2PwrGood, 2 ms units), so a
++		   device that was connected before (no connect change) is reset and enumerated too */
++		for ( i = 1; i <= dev->m_numChildDevices && (int)i <= usbConfig.m_maxPortsPerHub; i += 1 )
++			dev->m_scanMask |= BIT(i);
++		delay = dev->m_desc.bPwrOn2PwrGood * 2 + 20;
++		usbd_log("hub %d: %d ports powered, first scan in %d ms\n", dev->m_dev->m_id, (int)dev->m_numChildDevices,
++			delay);
++		addTimerCallback(&dev->m_retryTimer, hubRetryCb, dev, delay);
++	}
+ 	else
+ 		hubControlTransfer(
+ 			dev,
+@@ -401,6 +483,9 @@
+ 	dev->m_hubStatusCounter = 0;
+ 	dev->m_portCounter = 0;
+ 	dev->m_numChildDevices = dev->m_desc.bNbrPorts;
++	usbd_log("hub %d: %d ports, characteristics %02x%02x, power good %d ms\n", dev->m_dev->m_id,
++		dev->m_desc.bNbrPorts, dev->m_desc.wHubCharacteristicsHb, dev->m_desc.wHubCharacteristicsLb,
++		dev->m_desc.bPwrOn2PwrGood * 2);
+ 	for ( i = 0; (int)i < (int)dev->m_numChildDevices && (int)i < usbConfig.m_maxPortsPerHub; i += 1 )
+ 	{
+ 		if ( !attachChildDevice(dev->m_controlEp->m_correspDevice, i + 1) )
+@@ -531,6 +616,7 @@
+ 	dev = fetchDeviceById(devId);
+ 	if ( !dev )
+ 		return -1;
++	cancelTimerCallback(&((UsbdUsbHub_t *)dev->m_privDataField)->m_retryTimer);
+ 	freeHubBuffer((UsbdUsbHub_t *)dev->m_privDataField);
+ 	return 0;
+ }
+diff -ru orig/iop/usb/usbd/src/hub_resets.c edit/iop/usb/usbd/src/hub_resets.c
+--- a/iop/usb/usbd/src/hub_resets.c	2026-12-25 23:23:38.451939602 -0300
++++ b/iop/usb/usbd/src/hub_resets.c	2026-12-25 23:25:52.680591064 -0300
+@@ -84,6 +84,7 @@
+ 				flushPort(port);
+ 			if ( port->m_deviceStatus == DEVICE_NOTCONNECTED )
+ 			{
++				usbd_log("root port %d: device connected\n", (int)portNum + 1);
+ 				port->m_deviceStatus = DEVICE_CONNECTED;
+ 				addTimerCallback(&port->m_timer, (TimerCallback)hubResetDevice, port, 501);
+ 			}
+diff -ru orig/iop/usb/usbd/src/usbd_main.c edit/iop/usb/usbd/src/usbd_main.c
+--- a/iop/usb/usbd/src/usbd_main.c	2026-12-25 23:23:38.451939602 -0300
++++ b/iop/usb/usbd/src/usbd_main.c	2026-12-25 23:25:52.680591064 -0300
+@@ -43,7 +43,7 @@
+ 	0x80,
+ 	0x80,
+ 	0x100,
+-	0x200,
++	0x400, /* ps2nt: descriptors up to 1 KB per device (was 0x200: larger devices were ignored) */
+ 	0x8,
+ 	0x8,
+ 	0x0,
+diff -ru orig/iop/usb/usbd/src/usbdpriv.h edit/iop/usb/usbd/src/usbdpriv.h
+--- a/iop/usb/usbd/src/usbdpriv.h	2026-12-25 23:23:38.451939602 -0300
++++ b/iop/usb/usbd/src/usbdpriv.h	2026-12-25 23:24:42.693773671 -0300
+@@ -29,6 +29,8 @@
+ #else
+ #define dbg_printf(a...) (void)0
+ #endif
++/* ps2nt: hub and enumeration events, always printed */
++#define usbd_log(a...) printf("usbd: " a)
+ 
+ #define READ_UINT16(a) (((u8 *)a)[0] | (((u8 *)a)[1] << 8))
+ 
+@@ -205,7 +207,7 @@
+ 	u32 m_maxPower;
+ 	u32 m_isSelfPowered;
+ 	UsbHubDescriptor m_desc;
+-	u32 m_pad2[6];
++	UsbdTimerCbStruct_t m_retryTimer; /* ps2nt: retries and the first port scan (was m_pad2[6]) */
+ 	u32 m_numChildDevices;
+ 	u32 m_portCounter;
+ 	u32 m_hubStatusCounter;
+@@ -213,7 +215,9 @@
+ 	u16 m_hubStatusChange;  // unite to u32 to make it match portStatusChange
+ 	u32 m_portStatusChange;
+ 	u8 m_statusChangeInfo[8];  // depends on number of ports
+-	u32 m_pad3[6];
++	u32 m_scanMask;            /* ps2nt: ports to read without a change report */
++	u32 m_errors;              /* ps2nt: errors in a row */
++	u32 m_pad3[4];
+ } UsbdUsbHub_t;
+ 
+ typedef struct _hcCA

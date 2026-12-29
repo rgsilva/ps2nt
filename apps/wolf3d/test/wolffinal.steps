@@ -1,0 +1,69 @@
+# final check of the published zip: unzip with unzip.exe for NT MIPS, start from the new folder,
+# title, new game, walk, fire, door, quit (F10, Y), desktop colours, the log
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \games\n
+@sleep 5
+@type unzip wolf3d.zip -d d:\wolf3d\n
+@sleep 60
+@type dir d:\wolf3d\n
+@sleep 10
+@shot f-01-unzipped
+@type cd \wolf3d\n
+@sleep 5
+@type wolf3d -stats -diag\n
+@sleep 45
+@key Return
+@sleep 40
+@shot f-02-title
+@key Escape
+@sleep 8
+@key Up
+@sleep 1
+@key Up
+@sleep 1
+@key Up
+@sleep 1
+@key Up
+@sleep 1
+@key Up
+@sleep 2
+@shot f-03-newgame
+@key Return
+@sleep 6
+@key Return
+@sleep 6
+@key Return
+@sleep 25
+@shot f-04-game
+@key space
+@sleep 3
+@hold Up 2
+@sleep 2
+@key Control_L
+@sleep 2
+@shot f-05-play
+@sleep 15
+@key F10
+@sleep 4
+@shot f-06-quitask
+@key y
+@sleep 20
+@shot f-07-desktop
+@type type wolf3d.log\n
+@sleep 15
+@shot f-08-log
+@end

@@ -1,0 +1,69 @@
+# movement and turn speed at the start of E1M1 with -diag (DIAG| "step": largest move in one tic);
+# then idle time / fps standing at the start with 2x (this run), -scale 1 and -blit none
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \wolf3d\n
+@sleep 10
+@type wolf3d --tedlevel 0 --normal -diag -stats\n
+@sleep 40
+@key Return
+@sleep 15
+@shot s-01-start
+@hold Up 1
+@sleep 3
+@hold Down 1
+@sleep 3
+@key shift+Up*4
+@sleep 3
+@key shift+Down*4
+@sleep 3
+@hold Left 3
+@sleep 3
+@hold Right 3
+@sleep 3
+@shot s-02-end
+@sleep 25
+@key F10
+@sleep 4
+@key y
+@sleep 20
+@type copy wolf3d.log speed.log\n
+@sleep 5
+@type wolf3d --tedlevel 0 --normal -stats -scale 1\n
+@sleep 40
+@key Return
+@sleep 40
+@shot s-03-1x
+@key F10
+@sleep 4
+@key y
+@sleep 20
+@type copy wolf3d.log fps1x.log\n
+@sleep 5
+@type wolf3d --tedlevel 0 --normal -stats -blit none\n
+@sleep 40
+@key Return
+@sleep 40
+@key F10
+@sleep 4
+@key y
+@sleep 20
+@type copy wolf3d.log fpsnone.log\n
+@sleep 5
+@type type speed.log\n
+@sleep 15
+@shot s-04-log
+@end

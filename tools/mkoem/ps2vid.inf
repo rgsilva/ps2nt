@@ -1,0 +1,60 @@
+; PS2 video driver (ps2vid) for Control Panel, Display, Settings, Display Type, Change, Have Disk.
+; Format as DISPLAY.INF of Windows NT 4.0; the display driver is framebuf.dll of Windows NT.
+[Version]
+Signature="$Windows NT$"
+Provider=%Prov%
+ClassGUID={4D36E968-E325-11CE-BFC1-08002BE10318}
+Class=Display
+
+[DestinationDirs]
+DefaultDestDir = 11
+ps2vid.Miniport = 12
+
+[SourceDisksNames]
+1 = %Disk%,,,
+
+[SourceDisksFiles]
+ps2vid.sys = 1
+
+[Manufacturer]
+%Prov% = PS2NT.Mfg
+
+[PS2NT.Mfg]
+%Desc% = ps2vid
+
+[ps2vid]
+CopyFiles = ps2vid.Miniport
+
+[ps2vid.Miniport]
+ps2vid.sys
+
+[ps2vid.SoftwareSettings]
+AddReg = ps2vid_SoftwareDeviceSettings
+
+[ps2vid_SoftwareDeviceSettings]
+HKR,, InstalledDisplayDrivers, %REG_MULTI_SZ%, framebuf
+HKR,, VgaCompatible, %REG_DWORD%, 0
+
+[ps2vid.Services]
+AddService = ps2vid, 0x00000002, ps2vid_Service_Inst, ps2vid_EventLog_Inst
+
+[ps2vid_Service_Inst]
+ServiceType    = 1
+StartType      = 1
+ErrorControl   = 0
+LoadOrderGroup = Video
+ServiceBinary  = %12%\ps2vid.sys
+
+[ps2vid_EventLog_Inst]
+AddReg = ps2vid_EventLog_AddReg
+
+[ps2vid_EventLog_AddReg]
+HKR,,EventMessageFile,0x00020000,"%SystemRoot%\System32\IoLogMsg.dll;%SystemRoot%\System32\drivers\ps2vid.sys"
+HKR,,TypesSupported,0x00010001,7
+
+[Strings]
+Prov = "ps2nt"
+Desc = "PlayStation 2 frame buffer (ps2vid)"
+Disk = "PS2 driver disk"
+REG_MULTI_SZ = 0x00010000
+REG_DWORD    = 0x00010001

@@ -1,0 +1,54 @@
+# Duke3D first run: start, intro, demo, menu, new game, walk, fire, quit
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \duke3d\n
+@sleep 10
+@type duke3d -stats -diag\n
+@sleep 60
+@shot d-01-start
+@sleep 30
+@shot d-02-intro
+@sleep 30
+@shot d-03-intro
+@sleep 30
+@shot d-04-demo
+@sleep 30
+@shot d-05-demo
+@stats
+@key Escape
+@sleep 10
+@shot d-06-menu
+@key Return
+@sleep 8
+@shot d-07-next
+@key Return
+@sleep 8
+@shot d-08-next
+@key Return
+@sleep 30
+@shot d-09-game
+@hold Up 4
+@shot d-10-walk
+@hold Left 2
+@shot d-11-turn
+@key Control_L
+@sleep 2
+@shot d-12-fire
+@stats
+@key Escape
+@sleep 8
+@shot d-13-menu
+@end

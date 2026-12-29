@@ -1,0 +1,50 @@
+@include logon.inc
+@include cmd.inc
+@type cd \doom\n
+@sleep 2
+@stats
+@type doom -stats -timedemo demo1\n
+@wait timed
+@shot d3-145
+@key Return
+@sleep 6
+@key Return
+@type copy doom.log ltd.log\n
+@stats
+@type doom -stats -warp 1 1 -skill 1\n
+@sleep 20
+@hold Control_L 1
+@sleep 3
+@hold Control_L 1
+@sleep 3
+@hold Up 2
+@sleep 1
+@hold Left 1
+@sleep 1
+@hold Control_L 3
+@sleep 1
+@key alt+Tab
+@sleep 6
+@shot d3-min
+@stats
+@sleep 4
+@key alt+Tab
+@sleep 6
+@shot d3-back
+@hold Control_L 1
+@sleep 3
+@stats
+@key F10
+@sleep 4
+@key y
+@sleep 12
+@key Return
+@type copy doom.log lplay.log\n
+@sleep 3
+@type sndrec32 /play /close d:\winnt\media\TADA.WAV\n
+@sleep 8
+@stats
+@shot d3-end
+@type exit\n
+@sleep 3
+@include off.inc

@@ -1,0 +1,71 @@
+# Wolf3D first run: sign-on, title, demo loop, menu, new game, walk, turn, fire, door, quit
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \wolf3d\n
+@sleep 10
+@type wolf3d -stats -diag\n
+@sleep 40
+@shot w-01-signon
+@sleep 20
+@shot w-02-signon
+@key Return
+@sleep 15
+@shot w-03-title
+@sleep 30
+@shot w-04-loop
+@sleep 30
+@shot w-05-loop
+@sleep 60
+@shot w-06-demo
+@stats
+@key Escape
+@sleep 10
+@shot w-07-menu
+@key Return
+@sleep 6
+@shot w-08-episode
+@key Return
+@sleep 6
+@shot w-09-skill
+@key Return
+@sleep 25
+@shot w-10-game
+@hold Up 4
+@shot w-11-walk
+@hold Left 2
+@shot w-12-turn
+@key Control_L
+@sleep 2
+@shot w-13-fire
+@key space
+@sleep 3
+@shot w-14-use
+@stats
+@key Escape
+@sleep 5
+@key Up
+@sleep 3
+@shot w-15-quitmenu
+@key Return
+@sleep 3
+@shot w-16-quitask
+@key y
+@sleep 20
+@shot w-17-desktop
+@type type wolf3d.log\n
+@sleep 15
+@shot w-18-log
+@end

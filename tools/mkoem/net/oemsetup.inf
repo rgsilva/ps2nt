@@ -1,0 +1,214 @@
+; PS2 network adapter (ps2net.sys): setup script for Control Panel > Network of Windows NT 4.0.
+;
+; The control panel calls three sections. Results go back with "return".
+;   Identify        out: status, kind of component, name of the source disk
+;   ReturnOptions   in: language, bus.  out: status, list of options, list of their names
+;   InstallOption   in: language, option, source folder, YES = put the files into the copy list,
+;                   YES = copy now.  out: status
+; !NTN_InstallMode is the job of InstallOption, !NTN_RegBase the registry key of the component.
+; AddAdapter and RemoveItem return a status and an error name of utility.inf ("" = no error).
+; utility.inf and subroutn.inf are files of the installed Windows NT.
+
+[Source Media Descriptions]
+    1 = "PS2 NT setup disk", TAGFILE = PS2NT.TAG
+
+[Files-Driver]
+    1, PS2NET.SYS, SIZE=12640
+
+[Names]
+    Maker      = "ps2nt"
+    Driver     = "Ps2net"
+    DriverKey  = $(!NTN_SoftwareBase)"\ps2nt\Ps2net\CurrentVersion"
+    CardsKey   = "SOFTWARE\Microsoft\Windows NT\CurrentVersion\NetworkCards\"
+    Image      = "\SystemRoot\System32\drivers\ps2net.sys"
+    Messages   = "%SystemRoot%\System32\netevent.dll"
+    DriverText = "PS2 network adapter driver"
+    CardText   = "PS2 network adapter"
+    Sz         = $(!REG_VT_SZ)
+    Multi      = $(!REG_VT_MULTI_SZ)
+    Dword      = $(!REG_VT_DWORD)
+
+; texts of the window that shows the copy
+[CopyWindow]
+    ProCaption   = "PS2 network adapter"
+    ProText1     = "File:"
+    ProText2     = "Into:"
+    ProCancel    = "Stop"
+    ProCancelCap = "PS2 network adapter"
+    ProCancelMsg = "The driver file is not copied yet. Stop now?"
+
+[Clock]
+    Today = {} ? $(!LIBHANDLE) GetSystemDate
+
+[Identify]
+    return STATUS_SUCCESSFUL NetAdapter #("Source Media Descriptions", 1, 1)
+
+[ReturnOptions]
+    ifstr(i) $($0) != ENG
+        return STATUS_NOLANGUAGE {} {}
+    endif
+    return STATUS_SUCCESSFUL {PS2NET} {"PS2 network adapter (ps2net)"}
+
+[InstallOption]
+    ifstr(i) $(!NTN_InstallMode) == install
+        shell "" AddAdapter $($1) $($2) $($4)
+    else-ifstr(i) $(!NTN_InstallMode) == deinstall
+        shell "" RemoveItem $(!NTN_RegBase)
+    else
+        ; configure, bind: there is nothing to set. update: A:\UPDATE does it
+        return STATUS_NO_EFFECT
+    endif
+    set Outcome = $($R0)
+    set Problem = $($R1)
+    ifstr(i) $(Problem) != ""
+        EndWait
+        shell "utility.inf" RegistryErrorString $(Problem)
+        shell "subroutn.inf" SetupMessage $(!STF_LANGUAGE) FATAL "PS2 network adapter: "$($R0)
+    endif
+    return $(Outcome)
+
+; in: option, source folder, YES = copy now
+[AddAdapter]
+    set Option  = $($0)
+    set Folder  = $($1)
+    set CopyNow = $($2)
+    read-syms Names
+    read-syms CopyWindow
+    detect Clock
+
+    ; the PS2 has one adapter
+    OpenRegKey $(!REG_H_LOCAL) "" $(DriverKey) $(!REG_KEY_READ) Old
+    ifstr(i) $(Old) != ""
+        GetRegValue $(Old) RefCount Cards
+        CloseRegKey $(Old)
+        ifint *($(Cards),4) != 0
+            EndWait
+            shell "subroutn.inf" SetupMessage $(!STF_LANGUAGE) STATUS +
+                "The PS2 network adapter is installed already. To install it again, remove it and restart first."
+            return STATUS_USERCANCEL ""
+        endif
+        ; a driver without a card: rest of an installation that stopped
+        shell "utility.inf" RemoveSoftwareComponent $(Maker) $(Driver)
+    endif
+
+    ifstr(i) $(CopyNow) == YES
+        shell "utility.inf" DoAskSource $(!STF_CWDDIR) $(Folder) NO
+        ifstr(i) $($R0) == STATUS_USERCANCEL
+            return STATUS_USERCANCEL ""
+        else-ifstr(i) $($R0) != STATUS_SUCCESSFUL
+            return STATUS_FAILED ASK_SOURCE_FAIL
+        endif
+        set Folder = $($R1)
+    endif
+    install CopyDriver
+    ifstr(i) $(STF_INSTALL_OUTCOME) != STF_SUCCESS
+        return STATUS_FAILED UNABLE_COPY_FILE
+    endif
+
+    ; the driver: service and software key
+    shell "utility.inf" AddSoftwareComponent $(Maker) $(Driver) $(Driver) $(DriverText) +
+        $(STF_CONTEXTINFNAME) $(Image) kernel NDIS {} "" $(Messages)
+    set Problem = $($R0)
+    ifstr(i) $(Problem) != NO_ERROR
+        return STATUS_FAILED $(Problem)
+    endif
+    set Info  = $($R1)
+    set Rules = $($R2)
+    CloseRegKey $($R3)
+    CloseRegKey $($R4)
+    CloseRegKey $($R5)
+    shell "" WriteKey $(Info) {+
+        {Title, 0, $(Sz), $(DriverText)},+
+        {Description, 0, $(Sz), "NDIS 4.0 driver of ps2nt for the network adapter of the PlayStation 2"},+
+        {ServiceName, 0, $(Sz), $(Driver)},+
+        {SoftwareType, 0, $(Sz), driver},+
+        {MajorVersion, 0, $(Dword), 1},+
+        {MinorVersion, 0, $(Dword), 0},+
+        {InstallDate, 0, $(Dword), *($(Today),1)}}
+    set Problem = $($R0)
+    shell "" WriteKey $(Rules) {+
+        {InfOption, 0, $(Sz), $(Option)},+
+        {use, 0, $(Sz), driver},+
+        {type, 0, $(Sz), "ps2netSys ndisDriver ps2netDriver"},+
+        {class, 0, $(Multi), {"ps2netDriver basic"}},+
+        {bindable, 0, $(Multi), {"ps2netDriver ps2netAdapter non exclusive 100"}},+
+        {bindform, 0, $(Sz), """Ps2netSys"" yes no container"}}
+    ifstr(i) $($R0) != NO_ERROR
+        set Problem = $($R0)
+    endif
+    ifstr(i) $(Problem) != NO_ERROR
+        shell "utility.inf" RemoveSoftwareComponent $(Maker) $(Driver)
+        return STATUS_FAILED $(Problem)
+    endif
+
+    ; the card: NetworkCards\N and service Ps2netN
+    shell "utility.inf" AddHardwareComponent $(Driver) $(STF_CONTEXTINFNAME) $(DriverKey)
+    set Problem = $($R0)
+    ifstr(i) $(Problem) != NO_ERROR
+        shell "utility.inf" RemoveSoftwareComponent $(Maker) $(Driver)
+        return STATUS_FAILED $(Problem)
+    endif
+    set Info    = $($R1)
+    set Rules   = $($R2)
+    set Params  = $($R3)
+    set Number  = $($R4)
+    set Service = $($R5)
+    ; OperationsSupport: 128 = show, 4 = can be removed. Not set: 2 = Properties, 1 = Update
+    shell "" WriteKey $(Info) {+
+        {Title, 0, $(Sz), "["$(Number)"] "$(CardText)},+
+        {Description, 0, $(Sz), $(CardText)" (ps2net)"},+
+        {ProductName, 0, $(Sz), $(Driver)},+
+        {Manufacturer, 0, $(Sz), $(Maker)},+
+        {ServiceName, 0, $(Sz), $(Service)},+
+        {OperationsSupport, 0, $(Dword), 132},+
+        {InstallDate, 0, $(Dword), *($(Today),1)}}
+    set Problem = $($R0)
+    shell "" WriteKey $(Rules) {+
+        {InfOption, 0, $(Sz), $(Option)},+
+        {type, 0, $(Sz), "ps2net ps2netAdapter"},+
+        {class, 0, $(Multi), {"ps2netAdapter basic"}},+
+        {bindform, 0, $(Sz), """"$(Service)""" yes yes container"}}
+    ifstr(i) $($R0) != NO_ERROR
+        set Problem = $($R0)
+    endif
+    ; Ethernet, internal bus
+    shell "" WriteKey $(Params) {+
+        {MediaType, 0, $(Dword), 1},+
+        {BusType, 0, $(Dword), 0},+
+        {BusNumber, 0, $(Dword), 0}}
+    ifstr(i) $($R0) != NO_ERROR
+        set Problem = $($R0)
+    endif
+    ifstr(i) $(Problem) != NO_ERROR
+        shell "utility.inf" RemoveHardwareComponent $(Maker) $(Driver) $(CardsKey)$(Number)
+        return STATUS_FAILED $(Problem)
+    endif
+    return STATUS_SUCCESSFUL ""
+
+; in: registry key of the driver or of the card. With the last card utility.inf removes the driver too.
+[RemoveItem]
+    read-syms Names
+    ifstr(i) $($0) == $(DriverKey)
+        shell "utility.inf" RemoveSoftwareComponent $(Maker) $(Driver)
+    else
+        shell "utility.inf" RemoveHardwareComponent $(Maker) $(Driver) $($0)
+    endif
+    ifstr(i) $($R0) != NO_ERROR
+        return STATUS_FAILED $($R0)
+    endif
+    return STATUS_SUCCESSFUL ""
+
+; in: open key, list of values. Closes the key. out: error name
+[WriteKey]
+    shell "utility.inf" AddValueList $($0) $($1)
+    set Problem = $($R0)
+    CloseRegKey $($0)
+    return $(Problem)
+
+[CopyDriver]
+    AddSectionFilesToCopyList Files-Driver $(Folder) $(!STF_WINDOWSSYSPATH)\drivers
+    ifstr(i) $(CopyNow) == YES
+        set !STF_NCPA_FLUSH_COPYLIST = TRUE
+        CopyFilesInCopyList
+    endif
+    exit

@@ -1,0 +1,13 @@
+DECLARE_EXPORT_TABLE(ntnet, 1, 1)
+	DECLARE_EXPORT(_start)
+	DECLARE_EXPORT(_retonly)
+	DECLARE_EXPORT(_retonly)
+	DECLARE_EXPORT(_retonly)
+	DECLARE_EXPORT(ntnet_info)
+	DECLARE_EXPORT(ntnet_xfer)
+	DECLARE_EXPORT(ntnet_filter)
+	DECLARE_EXPORT(ntnet_reset)
+	DECLARE_EXPORT(ntnet_set_log_hook)
+END_EXPORT_TABLE
+
+void _retonly() {}

@@ -1,0 +1,66 @@
+# make check-install, step 2: the installed system. fpcheck.exe is in D:\TEST. FP results, A:\UPDATE,
+# 704x480, sound driver from A:, restart, logon sound, shut down.
+@include logon.inc
+@include cmd.inc
+@type D:\TEST\FPCHECK > D:\FP.TXT\n
+@sleep 60
+@type cls\n
+@sleep 3
+@type find "wrong" D:\FP.TXT\n
+@sleep 8
+@shot inst-01-fpcheck
+@type calc\n
+@sleep 25
+@key alt+v
+@sleep 3
+@key s
+@sleep 8
+@type 7.5%2=
+@sleep 5
+@shot inst-02-calc-mod
+@key Escape
+@sleep 2
+@type 1ho
+@sleep 8
+@shot inst-03-calc-cosh
+@key alt+F4
+@sleep 8
+@type cls\n
+@type a:\update\n
+@sleep 30
+@shot inst-04-update
+@type exit\n
+@sleep 3
+@include run.inc
+@type control desk.cpl,,3\n
+@sleep 25
+@key alt+d
+@sleep 1
+@key Right
+@sleep 3
+@key alt+e
+@wait The new mode will be tested
+@key Return
+@wait Did you see the test bitmap properly
+@sleep 3
+@shot inst-05-test-question
+@key y
+@sleep 8
+@key alt+a
+@sleep 12
+@shot inst-06-704x480
+@gsshot inst-07-704x480-gs
+@key Escape
+@sleep 5
+@include sound.inc
+@include restart.inc
+@include logon.inc
+@sleep 15
+@stats
+@include run.inc
+@type control mmsys.cpl\n
+@sleep 40
+@shot inst-10-audio-page
+@key Escape
+@sleep 5
+@include off.inc

@@ -1,0 +1,72 @@
+# walking speed with -diag: start map, Up held (walk), Left (turn), then cl_forwardspeed 400 (run)
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \quake\n
+@sleep 10
+@type quake -diag -stats +map start\n
+@sleep 150
+@shot w-0-0
+@hold Up 20
+@shot w-0-1
+@hold Left 3
+@hold Up 10
+@shot w-0-2
+@key Escape
+@sleep 10
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Return
+@sleep 8
+@key y
+@sleep 40
+@type copy quake.log walk0.log\n
+@sleep 10
+@type quake -diag -stats +map start +cl_forwardspeed 400\n
+@sleep 150
+@shot w-1-0
+@hold Up 20
+@shot w-1-1
+@hold Left 3
+@hold Up 10
+@shot w-1-2
+@key Escape
+@sleep 10
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Return
+@sleep 8
+@key y
+@sleep 40
+@type copy quake.log walk1.log\n
+@sleep 10
+@type cd \games\n
+@sleep 5
+@type fptest 20 > fptest.txt\n
+@sleep 150
+@stats
+@end

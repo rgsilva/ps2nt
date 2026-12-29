@@ -1,0 +1,57 @@
+# Quake first run: start screen, demo loop, menu, new game (start map), walk, fire, e1m1 by console, quit
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \quake\n
+@sleep 10
+@type quake -stats\n
+@sleep 90
+@shot q-01-start
+@sleep 60
+@shot q-02-demo
+@sleep 60
+@shot q-03-demo
+@stats
+@key Escape
+@sleep 15
+@shot q-04-menu
+@key Return
+@sleep 10
+@key Return
+@sleep 90
+@shot q-05-newgame
+@hold Up 4
+@sleep 5
+@key Control_L
+@sleep 3
+@shot q-06-fire
+@key grave
+@sleep 10
+@type map e1m1\n
+@sleep 120
+@shot q-07-e1m1
+@hold Up 5
+@sleep 5
+@shot q-08-walk
+@stats
+@key grave
+@sleep 10
+@type quit\n
+@sleep 40
+@shot q-09-desktop
+@type type quake.log\n
+@sleep 20
+@shot q-10-log
+@end

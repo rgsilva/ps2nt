@@ -1,0 +1,25 @@
+# fptest.exe (FP registers over threads, system calls, callbacks; non-IEEE table)
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \games\n
+@sleep 5
+@type fptest 20 > fptest.txt\n
+@sleep 400
+@type type fptest.txt\n
+@sleep 20
+@shot f-01-fptest
+@stats
+@end

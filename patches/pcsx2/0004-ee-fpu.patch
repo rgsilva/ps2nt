@@ -1,0 +1,217 @@
+Subject: [PATCH 4/5] EE interpreter: R5900 float range, round to zero, FCR31 fixed bits
+
+ pcsx2/FPU.cpp | 110 +++++++++++++++++++++++++++++++++++++++++++++++++-----------------------------
+ 1 file changed, 69 insertions(+), 41 deletions(-)
+
+diff --git a/pcsx2/FPU.cpp b/pcsx2/FPU.cpp
+index 559cfe2..c43aee5 100644
+--- a/pcsx2/FPU.cpp
++++ b/pcsx2/FPU.cpp
+@@ -13,6 +13,8 @@
+ #define NegInfinity 0xff800000
+ #define posFmax 0x7F7FFFFF
+ #define negFmax 0xFF7FFFFF
++// Largest R5900 single: exponent 255 is a normal number.
++#define r59Fmax 0x7FFFFFFF
+ 
+ 
+ /*	Used in compare function to compensate for differences between IEEE 754 and the FPU.
+@@ -108,13 +110,56 @@ bool checkDivideByZero(u32& xReg, u32 yDivisorReg, u32 zDividendReg, u32 cFlagsT
+ 
+ 	if ( (yDivisorReg & 0x7F800000) == 0 ) {
+ 		_ContVal_ |= ( (zDividendReg & 0x7F800000) == 0 ) ? cFlagsToSet2 : cFlagsToSet1;
+-		xReg = ( (yDivisorReg ^ zDividendReg) & 0x80000000 ) | posFmax;
++		xReg = ( (yDivisorReg ^ zDividendReg) & 0x80000000 ) | r59Fmax;
+ 		return true;
+ 	}
+ 
+ 	return false;
+ }
+ 
++// R5900 single to double: no Inf or NaN, exponent 255 is normal, denormals are zero.
++static double r59ToDouble(u32 v)
++{
++	const u32 e = (v >> 23) & 0xff;
++	if (e == 0)
++		return (v & 0x80000000) ? -0.0 : 0.0;
++	const double d = std::ldexp(static_cast<double>((v & 0x7fffff) | 0x800000), static_cast<int>(e) - 150);
++	return (v & 0x80000000) ? -d : d;
++}
++
++// Double to R5900 single, rounded toward zero.
++// Overflow gives +/-Fmax and sets oflags, underflow gives +/-0 and sets uflags.
++// Without overflow or underflow, the O and U flags in oflags and uflags are cleared.
++static u32 r59FromDouble(double d, u32 oflags, u32 uflags)
++{
++	const u32 sign = std::signbit(d) ? 0x80000000 : 0;
++	const double a = std::fabs(d);
++	if (a == 0)
++	{
++		_ContVal_ &= ~((oflags & FPUflagO) | (uflags & FPUflagU));
++		return sign;
++	}
++	int e;
++	const double f = std::frexp(a, &e);
++	const int be = e + 126;
++	if (be > 255)
++	{
++		_ContVal_ |= oflags;
++		return sign | r59Fmax;
++	}
++	_ContVal_ &= ~(oflags & FPUflagO);
++	if (be < 1)
++	{
++		_ContVal_ |= uflags;
++		return sign;
++	}
++	_ContVal_ &= ~(uflags & FPUflagU);
++	const u32 m = static_cast<u32>(std::ldexp(f, 24)) & 0x7fffff;
++	return sign | (static_cast<u32>(be) << 23) | m;
++}
++
++#define FPU_OU (FPUflagO | FPUflagSO), (FPUflagU | FPUflagSU)
++
+ /*	Clears the "Cause Flags" of the Control/Status Reg
+ 	The "EE Core Users Manual" implies that all the Cause flags are cleared every instruction...
+ 	But, the "EE Core Instruction Set Manual" says that only certain Cause Flags are cleared
+@@ -138,7 +183,7 @@ bool checkDivideByZero(u32& xReg, u32 yDivisorReg, u32 zDividendReg, u32 cFlagsT
+ #else
+ // Used for Comparing; This compares if the floats are exactly the same.
+ 	#define C_cond_S(cond) {  \
+-	   _ContVal_ = ( fpuDouble(_FsValUl_) cond fpuDouble(_FtValUl_) ) ?  \
++	   _ContVal_ = ( r59ToDouble(_FsValUl_) cond r59ToDouble(_FtValUl_) ) ?  \
+ 				   ( _ContVal_ | FPUflagC ) :  \
+ 				   ( _ContVal_ & ~FPUflagC );  \
+ 	}
+@@ -188,15 +233,11 @@ void ABS_S() {
+ }
+ 
+ void ADD_S() {
+-	_FdValf_  = fpuDouble( _FsValUl_ ) + fpuDouble( _FtValUl_ );
+-	if (checkOverflow( _FdValUl_, FPUflagO | FPUflagSO)) return;
+-	checkUnderflow( _FdValUl_, FPUflagU | FPUflagSU);
++	_FdValUl_ = r59FromDouble(r59ToDouble(_FsValUl_) + r59ToDouble(_FtValUl_), FPU_OU);
+ }
+ 
+ void ADDA_S() {
+-	_FAValf_  = fpuDouble( _FsValUl_ ) + fpuDouble( _FtValUl_ );
+-	if (checkOverflow( _FAValUl_, FPUflagO | FPUflagSO)) return;
+-	checkUnderflow( _FAValUl_, FPUflagU | FPUflagSU);
++	_FAValUl_ = r59FromDouble(r59ToDouble(_FsValUl_) + r59ToDouble(_FtValUl_), FPU_OU);
+ }
+ 
+ void BC1F() {
+@@ -235,7 +276,7 @@ void CFC1() {
+ 	if (!_Rt_) return;
+ 
+ 	if (_Fs_ == 31)
+-		cpuRegs.GPR.r[_Rt_].SD[0] = (s32)fpuRegs.fprc[31];	// force sign extension to 64 bit
++		cpuRegs.GPR.r[_Rt_].SD[0] = (s32)(fpuRegs.fprc[31] | 0x01000001);	// force sign extension to 64 bit
+ 	else if (_Fs_ == 0)
+ 		cpuRegs.GPR.r[_Rt_].SD[0] = 0x2E00;
+ 	else
+@@ -244,7 +285,7 @@ void CFC1() {
+ 
+ void CTC1() {
+ 	if ( _Fs_ != 31 ) return;
+-	fpuRegs.fprc[_Fs_] = cpuRegs.GPR.r[_Rt_].UL[0];
++	fpuRegs.fprc[_Fs_] = (cpuRegs.GPR.r[_Rt_].UL[0] & 0x0083c078) | 0x01000001;
+ }
+ 
+ void CVT_S() {
+@@ -259,27 +300,28 @@ void CVT_W() {
+ 
+ void DIV_S() {
+ 	if (checkDivideByZero( _FdValUl_, _FtValUl_, _FsValUl_, FPUflagD | FPUflagSD, FPUflagI | FPUflagSI)) return;
+-	_FdValf_ = fpuDouble( _FsValUl_ ) / fpuDouble( _FtValUl_ );
+-	if (checkOverflow( _FdValUl_, 0)) return;
+-	checkUnderflow( _FdValUl_, 0);
++	_FdValUl_ = r59FromDouble(r59ToDouble(_FsValUl_) / r59ToDouble(_FtValUl_), 0, 0);
+ }
+ 
+ /*	The Instruction Set manual has an overly complicated way of
+ 	determining the flags that are set. Hopefully this shorter
+ 	method provides a similar outcome and is faster. (cottonvibes)
+ */
++// Product of Fs and Ft, rounded to single. Sets no flags.
++static double r59Product()
++{
++	const u32 saved = _ContVal_;
++	const u32 p = r59FromDouble(r59ToDouble(_FsValUl_) * r59ToDouble(_FtValUl_), 0, 0);
++	_ContVal_ = saved;
++	return r59ToDouble(p);
++}
++
+ void MADD_S() {
+-	FPRreg temp;
+-	temp.f = fpuDouble( _FsValUl_ ) * fpuDouble( _FtValUl_ );
+-	_FdValf_  = fpuDouble( _FAValUl_ ) + fpuDouble( temp.UL );
+-	if (checkOverflow( _FdValUl_, FPUflagO | FPUflagSO)) return;
+-	checkUnderflow( _FdValUl_, FPUflagU | FPUflagSU);
++	_FdValUl_ = r59FromDouble(r59ToDouble(_FAValUl_) + r59Product(), FPU_OU);
+ }
+ 
+ void MADDA_S() {
+-	_FAValf_ += fpuDouble( _FsValUl_ ) * fpuDouble( _FtValUl_ );
+-	if (checkOverflow( _FAValUl_, FPUflagO | FPUflagSO)) return;
+-	checkUnderflow( _FAValUl_, FPUflagU | FPUflagSU);
++	_FAValUl_ = r59FromDouble(r59ToDouble(_FAValUl_) + r59Product(), FPU_OU);
+ }
+ 
+ void MAX_S() {
+@@ -302,17 +344,11 @@ void MOV_S() {
+ }
+ 
+ void MSUB_S() {
+-	FPRreg temp;
+-	temp.f = fpuDouble( _FsValUl_ ) * fpuDouble( _FtValUl_ );
+-	_FdValf_  = fpuDouble( _FAValUl_ ) - fpuDouble( temp.UL );
+-	if (checkOverflow( _FdValUl_, FPUflagO | FPUflagSO)) return;
+-	checkUnderflow( _FdValUl_, FPUflagU | FPUflagSU);
++	_FdValUl_ = r59FromDouble(r59ToDouble(_FAValUl_) - r59Product(), FPU_OU);
+ }
+ 
+ void MSUBA_S() {
+-	_FAValf_ -= fpuDouble( _FsValUl_ ) * fpuDouble( _FtValUl_ );
+-	if (checkOverflow( _FAValUl_, FPUflagO | FPUflagSO)) return;
+-	checkUnderflow( _FAValUl_, FPUflagU | FPUflagSU);
++	_FAValUl_ = r59FromDouble(r59ToDouble(_FAValUl_) - r59Product(), FPU_OU);
+ }
+ 
+ void MTC1() {
+@@ -320,15 +356,11 @@ void MTC1() {
+ }
+ 
+ void MUL_S() {
+-	_FdValf_  = fpuDouble( _FsValUl_ ) * fpuDouble( _FtValUl_ );
+-	if (checkOverflow( _FdValUl_, FPUflagO | FPUflagSO)) return;
+-	checkUnderflow( _FdValUl_, FPUflagU | FPUflagSU);
++	_FdValUl_ = r59FromDouble(r59ToDouble(_FsValUl_) * r59ToDouble(_FtValUl_), FPU_OU);
+ }
+ 
+ void MULA_S() {
+-	_FAValf_  = fpuDouble( _FsValUl_ ) * fpuDouble( _FtValUl_ );
+-	if (checkOverflow( _FAValUl_, FPUflagO | FPUflagSO)) return;
+-	checkUnderflow( _FAValUl_, FPUflagU | FPUflagSU);
++	_FAValUl_ = r59FromDouble(r59ToDouble(_FsValUl_) * r59ToDouble(_FtValUl_), FPU_OU);
+ }
+ 
+ void NEG_S() {
+@@ -369,15 +401,11 @@ void SQRT_S() {
+ }
+ 
+ void SUB_S() {
+-	_FdValf_  = fpuDouble( _FsValUl_ ) - fpuDouble( _FtValUl_ );
+-	if (checkOverflow( _FdValUl_, FPUflagO | FPUflagSO)) return;
+-	checkUnderflow( _FdValUl_, FPUflagU | FPUflagSU);
++	_FdValUl_ = r59FromDouble(r59ToDouble(_FsValUl_) - r59ToDouble(_FtValUl_), FPU_OU);
+ }
+ 
+ void SUBA_S() {
+-	_FAValf_  = fpuDouble( _FsValUl_ ) - fpuDouble( _FtValUl_ );
+-	if (checkOverflow( _FAValUl_, FPUflagO | FPUflagSO)) return;
+-	checkUnderflow( _FAValUl_, FPUflagU | FPUflagSU);
++	_FAValUl_ = r59FromDouble(r59ToDouble(_FsValUl_) - r59ToDouble(_FtValUl_), FPU_OU);
+ }
+ 
+ }	// End Namespace COP1

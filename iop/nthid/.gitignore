@@ -1,0 +1,6 @@
+build/
+build-debug/
+build-test/
+probe/hidprobe.elf
+probe/hidmon/build/
+logs/

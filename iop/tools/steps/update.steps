@@ -1,0 +1,25 @@
+# an older installation with a new ps2arc.elf and ps2nt-oem.img: A:\UPDATE, restart, again, FP results.
+#   DISK=OLD.img PUT=iop/build/fpcheck.exe GET=fp.txt iop/tools/nt.sh update update.steps
+@include logon.inc
+@shot upd-01-desktop
+@include cmd.inc
+@type a:\update\n
+@sleep 40
+@shot upd-02-update
+@include restart.inc
+@include logon.inc
+@include cmd.inc
+@type a:\update\n
+@sleep 30
+@shot upd-03-again
+@type cls\n
+@type dir /ah c:\os\winnt40\n
+@sleep 4
+@type D:\TEST\FPCHECK > D:\FP.TXT\n
+@sleep 60
+@type find "wrong" D:\FP.TXT\n
+@sleep 8
+@shot upd-04-fpcheck
+@type exit\n
+@sleep 3
+@include off.inc

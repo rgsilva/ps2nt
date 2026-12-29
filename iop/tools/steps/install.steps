@@ -1,0 +1,32 @@
+# make check-install, step 1: the whole installation, then the installed system: Notepad, System, shut down
+@include setup-auto.steps
+@include setup-rest.inc
+@include gui-setup.inc
+@include logon.inc
+@stats
+@shot desk-01-desktop
+@include run.inc
+@type notepad\n
+@wait *Untitled - Notepad|Untitled - Notepad
+@sleep 10
+@type Windows NT 4.0 Workstation on a PlayStation 2: Notepad test.
+@sleep 10
+@shot desk-02-notepad
+@key alt+F4
+@sleep 5
+@key n
+@sleep 5
+@include run.inc
+@type control sysdm.cpl\n
+@wait Registered to:
+@sleep 10
+@shot desk-03-system
+@key Escape
+@sleep 5
+# watchdog report overlay: what the TV shows
+@wdreport
+@sleep 5
+@gsshot desk-04-wdreport
+@wdreport
+@sleep 5
+@include off.inc

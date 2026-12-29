@@ -1,0 +1,73 @@
+@include logon.inc
+@include cmd.inc
+@type cd \duke3d\n
+@sleep 2
+@type duke3d -stats -diag\n
+@sleep 40
+@shot k1-title
+@key Return
+@sleep 5
+@key Return
+@sleep 5
+@key Return
+@sleep 5
+@key Return
+@sleep 6
+@shot k1-skill
+@key Return
+@sleep 60
+@shot k1-game
+@sleep 1
+@hold Control_L 1
+@sleep 3
+@hold Control_L 1
+@sleep 3
+@hold Up 3
+@key space
+@sleep 2
+@hold Left 1
+@hold Up 2
+@hold Control_L 3
+@sleep 3
+@shot k1-play
+@sleep 2
+@stats
+@key alt+Tab
+@sleep 6
+@shot k1-min
+@sleep 4
+@stats
+@key alt+Tab
+@sleep 6
+@shot k1-back
+@sleep 1
+@hold Control_L 1
+@sleep 4
+@key F4
+@sleep 5
+@shot k1-sndmenu
+@sleep 1
+@key Escape
+@sleep 3
+@stats
+@key F10
+@sleep 5
+@key y
+@sleep 8
+@key Return
+@sleep 6
+@key Return
+@sleep 6
+@key Return
+@sleep 14
+@shot k1-quit
+@key Return
+@type copy duke3d.log dplay.log\n
+@sleep 3
+@type sndrec32 /play /close d:\winnt\media\TADA.WAV\n
+@sleep 8
+@stats
+@shot k1-end
+@type exit\n
+@sleep 3
+@include off.inc

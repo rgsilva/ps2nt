@@ -1,0 +1,84 @@
+# palette-change test: old method and fixed method (ntpal.h), pictures left as drawn before the
+# last palette change (-noredraw) = what the display shows while a blit is not yet done
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \games\n
+@sleep 10
+@type paltest -m old -noredraw\n
+@sleep 40
+@shot p-old-00
+@key space
+@sleep 20
+@shot p-old-01
+@key space
+@sleep 20
+@shot p-old-02
+@key space
+@sleep 20
+@shot p-old-03
+@key space
+@sleep 20
+@shot p-old-04
+@key space
+@sleep 20
+@shot p-old-05
+@key space
+@sleep 20
+@shot p-old-06
+@key space
+@sleep 20
+@shot p-old-07
+@key space
+@sleep 20
+@shot p-old-08
+@key Escape
+@sleep 20
+@type copy paltest.log pal-old.log\n
+@sleep 10
+@type paltest -m fixed -noredraw\n
+@sleep 40
+@shot p-fixed-00
+@key space
+@sleep 20
+@shot p-fixed-01
+@key space
+@sleep 20
+@shot p-fixed-02
+@key space
+@sleep 20
+@shot p-fixed-03
+@key space
+@sleep 20
+@shot p-fixed-04
+@key space
+@sleep 20
+@shot p-fixed-05
+@key space
+@sleep 20
+@shot p-fixed-06
+@key space
+@sleep 20
+@shot p-fixed-07
+@key space
+@sleep 20
+@shot p-fixed-08
+@key Escape
+@sleep 20
+@type copy paltest.log pal-fixed.log\n
+@sleep 10
+@stats
+@sleep 20
+@end

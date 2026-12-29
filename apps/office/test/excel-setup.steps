@@ -1,0 +1,75 @@
+# Excel 5.0 setup from the Excel CD image as CD2= (F:), the user's way (Start > Run F:\SETUP.EXE):
+# folder D:\EXCEL (the default C:\EXCEL is the small system partition), Complete/Custom without
+# Data Access (= about 20 MB), then Excel starts
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@shot a-00-desktop
+@key ctrl+Escape
+@sleep 5
+@key r
+@wait Type the name of a program
+@type F:\SETUP.EXE\n
+@sleep 60
+@shot x-01-welcome
+@key Return
+@sleep 30
+@shot x-02-name
+@type PS2 User\tPS2NT
+@sleep 3
+@key Return
+@sleep 20
+@shot x-03-confirm
+@key Return
+@sleep 25
+@shot x-04-pid
+@key Return
+@sleep 40
+@shot x-05-folder
+@key alt+d
+@sleep 25
+@type D:\EXCEL
+@sleep 2
+@key Return
+@sleep 30
+@shot x-06-create
+@key Return
+@sleep 30
+@shot x-07-folder-d
+@key Return
+@sleep 60
+@shot x-08-type
+@key alt+c
+@sleep 60
+@shot x-09-custom
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key space
+@sleep 20
+@shot x-10-custom-no-data-access
+@key Return
+@sleep 60
+@shot x-11-lotus
+@key Return
+@sleep 60
+@shot x-12-group
+@key Return
+@sleep 90
+@shot x-13-copy
+@wait *was completed
+@shot x-14-done
+@key Return
+@sleep 20
+@key ctrl+Escape
+@sleep 5
+@key r
+@wait Type the name of a program
+@type D:\EXCEL\EXCEL.EXE\n
+@sleep 200
+@shot x-15-excel

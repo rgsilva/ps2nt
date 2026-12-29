@@ -1,0 +1,21 @@
+@include logon.inc
+@sleep 30
+@include cmd.inc
+@sleep 20
+@clickat 300 200
+@type d:\n
+@type cd \lat\n
+@sleep 5
+@spucap
+@type md d:\T1\n
+@type start /min cmd /c for /l %i in (1,1,40) do copy d:\WINNT\SYSTEM32\*.DLL d:\T1\n
+@sleep 15
+@clickat 300 200
+@sleep 3
+@type sndlat 0\n
+@sleep 60
+@stats
+@sleep 240
+@shot s1
+@stats
+@end

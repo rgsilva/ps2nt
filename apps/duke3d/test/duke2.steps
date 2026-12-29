@@ -1,0 +1,97 @@
+# Duke3D: intro, demo, menu, new game; walk/turn speed and pistol rate (-diag); soak; STAT counters;
+# quit with F10, desktop colours, the log
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \duke3d\n
+@sleep 10
+@type duke3d -stats -diag\n
+@sleep 60
+@shot e-01
+@sleep 40
+@shot e-02
+@sleep 40
+@shot e-03
+@sleep 40
+@shot e-04
+@stats
+@key Escape
+@sleep 8
+@shot e-05-menu
+@key Return
+@sleep 8
+@key Return
+@sleep 8
+@key Return
+@sleep 30
+@shot e-06-game
+@sleep 3
+@hold Up 3
+@sleep 3
+@shot e-07-walk
+@hold Down 3
+@sleep 3
+@hold Left 3
+@sleep 3
+@shot e-08-turn
+@hold Control_L 10
+@sleep 3
+@shot e-09-fire
+@stats
+@hold Up 2
+@hold Right 1
+@hold Up 3
+@key space
+@hold Left 2
+@hold Up 3
+@shot e-10-soak
+@hold Right 2
+@hold Up 4
+@key space
+@hold Left 1
+@hold Up 2
+@hold Down 2
+@hold Right 3
+@hold Up 3
+@shot e-11-soak
+@hold Left 2
+@hold Up 4
+@key Tab
+@sleep 3
+@shot e-12-map
+@key Tab
+@hold Right 2
+@hold Up 4
+@hold Left 3
+@hold Up 4
+@shot e-13-soak
+@sleep 30
+@stats
+@shot e-14-soak
+@key F10
+@sleep 5
+@shot e-15-quitask
+@key y
+@sleep 25
+@shot e-16-desktop
+@type type duke3d.log\n
+@sleep 15
+@shot e-17-log
+@type cd \games\n
+@sleep 5
+@type divbench\n
+@sleep 90
+@shot e-18-divbench
+@end

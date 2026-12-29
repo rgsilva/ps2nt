@@ -1,0 +1,28 @@
+# WOW check: start Win16 programs (NE format) from the Run box: WINHELP.EXE, then SYSEDIT.EXE
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type d:\winnt\winhelp.exe\n
+@sleep 240
+@shot v-01-winhelp
+@stats
+@key alt+F4
+@sleep 30
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type sysedit\n
+@sleep 240
+@shot v-02-sysedit
+@stats
+@sleep 30
+@end

@@ -1,0 +1,99 @@
+# Quake timedemo demo1: no blit (Quake alone), 1x, 2x (default), 320x240 1x; results in td-N.log
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \quake\n
+@sleep 10
+@type quake -blit none -stats +timedemo demo1\n
+@sleep 400
+@shot t-00
+@stats
+@key Escape
+@sleep 10
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Return
+@sleep 8
+@key y
+@sleep 40
+@type copy quake.log td-0.log\n
+@sleep 10
+@type quake -scale 1 -stats +timedemo demo1\n
+@sleep 400
+@shot t-01
+@stats
+@key Escape
+@sleep 10
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Return
+@sleep 8
+@key y
+@sleep 40
+@type copy quake.log td-1.log\n
+@sleep 10
+@type quake -stats +timedemo demo1\n
+@sleep 400
+@shot t-02
+@stats
+@key Escape
+@sleep 10
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Return
+@sleep 8
+@key y
+@sleep 40
+@type copy quake.log td-2.log\n
+@sleep 10
+@type quake -width 320 -height 240 -scale 1 -stats +timedemo demo1\n
+@sleep 400
+@shot t-03
+@stats
+@key Escape
+@sleep 10
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Return
+@sleep 8
+@key y
+@sleep 40
+@type copy quake.log td-3.log\n
+@sleep 10
+@end

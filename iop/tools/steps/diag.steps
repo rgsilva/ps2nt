@@ -1,0 +1,5 @@
+# ps2arc-diag.elf: keys during the disk test, on the calibration screen and at the end
+key DIAG| speed scsi(0)disk(0)rdisk(0) => a b c d e f g h i j k l m n o p q r s t
+shot DIAG: video calibration screen => diag-01-calibration
+key DIAG: video calibration screen => +1 Escape
+key DIAG: press keys => x y z Return

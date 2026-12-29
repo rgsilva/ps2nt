@@ -1,0 +1,104 @@
+# Quake quit through the menu (Esc, Quit, Y) with and without ShowCursor / mouse capture; console key check
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \quake\n
+@sleep 10
+@type quake -keylog -stats -showcursor -nomouse +map e1m1\n
+@sleep 200
+@shot x-0-1-e1m1
+@key grave
+@sleep 5
+@key F12
+@sleep 5
+@key backslash
+@sleep 5
+@shot x-0-2-keys
+@key Escape
+@sleep 10
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Return
+@sleep 8
+@shot x-0-3-quit-prompt
+@key y
+@sleep 40
+@shot x-0-4-after-quit
+@type copy quake.log quit0.log\n
+@sleep 10
+@type quake -keylog -stats -nomouse +map e1m1\n
+@sleep 200
+@shot x-1-1-e1m1
+@key grave
+@sleep 5
+@key F12
+@sleep 5
+@key backslash
+@sleep 5
+@shot x-1-2-keys
+@key Escape
+@sleep 10
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Return
+@sleep 8
+@shot x-1-3-quit-prompt
+@key y
+@sleep 40
+@shot x-1-4-after-quit
+@type copy quake.log quit1.log\n
+@sleep 10
+@type quake -keylog -stats  +map e1m1\n
+@sleep 200
+@shot x-2-1-e1m1
+@key grave
+@sleep 5
+@key F12
+@sleep 5
+@key backslash
+@sleep 5
+@shot x-2-2-keys
+@key Escape
+@sleep 10
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Return
+@sleep 8
+@shot x-2-3-quit-prompt
+@key y
+@sleep 40
+@shot x-2-4-after-quit
+@type copy quake.log quit2.log\n
+@sleep 10
+@stats
+@end

@@ -1,0 +1,27 @@
+diff --git a/pcsx2/R5900OpcodeImpl.cpp b/pcsx2/R5900OpcodeImpl.cpp
+index 46cef8f..38fc2c9 100644
+--- a/pcsx2/R5900OpcodeImpl.cpp
++++ b/pcsx2/R5900OpcodeImpl.cpp
+@@ -940,6 +940,22 @@ void SYSCALL()
+ 
+ 	BIOS_LOG("Bios call: %s (%x)", R5900::bios[call], call);
+ 
++	// ps2nt: NT (kernel Zw* calls and user programs) makes system calls with any value in v1 and
++	// with pointers that may not be mapped. The HLE cases read and write EE memory (a TLB
++	// exception at the SYSCALL, or a host crash), change registers, change the video mode, or
++	// return without the exception. With PS2NT_SYSCALL_HLE=0 in the environment only the
++	// launcher's system calls (kernel mode, PC in kuseg) get the HLE; NT's (kseg0 kernel code or
++	// user mode) do not.
++	static const bool hle_all = [] {
++		const char* e = std::getenv("PS2NT_SYSCALL_HLE");
++		return !e || e[0] != '0';
++	}();
++	if (!hle_all && (cpuRegs.CP0.n.Status.b.KSU != 0 || (cpuRegs.pc - 4) >= 0x80000000u))
++	{
++		cpuRegs.pc -= 4;
++		cpuException(0x20, cpuRegs.branch);
++		return;
++	}
+ 
+ 	switch (static_cast<Syscall>(call))
+ 	{

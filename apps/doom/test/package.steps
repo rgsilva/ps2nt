@@ -1,0 +1,62 @@
+# the user's way: unzip doom.zip with unzip.exe for NT MIPS, start DOOM from the new folder,
+# title and demo, a new game (walk, fire, map), quit by F10 + Y, desktop colours afterwards
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \games\n
+@sleep 5
+@type unzip doom.zip -d d:\doom\n
+@sleep 90
+@type dir d:\doom\n
+@sleep 20
+@shot p-01-unzipped
+@type cd \doom\n
+@sleep 5
+@type doom -stats\n
+@sleep 150
+@shot p-02-running
+@sleep 60
+@shot p-03-demo
+@key Escape
+@sleep 20
+@key Return
+@sleep 15
+@key Return
+@sleep 15
+@key Return
+@sleep 60
+@shot p-04-e1m1
+@hold Up 4
+@sleep 3
+@key Control_L
+@sleep 5
+@shot p-05-fire
+@key Tab
+@sleep 10
+@shot p-06-map
+@key Tab
+@sleep 5
+@stats
+@key F10
+@sleep 15
+@shot p-07-quit-prompt
+@key y
+@sleep 40
+@shot p-08-desktop-after-quit
+@type type doom.log\n
+@sleep 20
+@shot p-09-log
+@stats
+@end

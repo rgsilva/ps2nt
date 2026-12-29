@@ -1,0 +1,84 @@
+# Word 6.0 setup from the Word CD image as CD2= (F:), Complete/Custom
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@shot a-00-desktop
+@key ctrl+Escape
+@sleep 5
+@key r
+@wait Type the name of a program
+@type F:\SETUP.EXE\n
+@wait *Welcome to the Microsoft Word 6.0
+@sleep 30
+@shot w-01-welcome
+@key Return
+@wait *Name and Organization Information
+@sleep 5
+@shot w-02-name
+@key shift+End
+@type PS2 User\tPS2NT
+@sleep 3
+@key Return
+@sleep 20
+@shot w-03-confirm
+@key Return
+@sleep 25
+@shot w-04-pid
+@key Return
+@sleep 30
+@shot w-05-upgrade
+@key Return
+@wait *Upgrade Check - Hard Disk Search Failed
+@shot w-06-search-failed
+@key alt+c
+@wait *Upgrade Check - All Searches Failed
+@shot w-07-all-failed
+@key alt+c
+@sleep 40
+@shot w-08-folder
+@key alt+d
+@sleep 25
+@type D:\WINWORD
+@sleep 2
+@key Return
+@sleep 30
+@shot w-09-create
+@key Return
+@sleep 30
+@shot w-10-folder-d
+@key Return
+@sleep 60
+@shot w-11-type
+@key alt+c
+@sleep 50
+@shot w-12-custom
+@key Return
+@wait *Help for WordPerfect Users
+@shot w-13-wordperfect
+@key Return
+@wait *Microsoft Word 6.0 - Choose Program Group
+@shot w-14-group
+@key Return
+@sleep 60
+@shot w-15-copy
+@wait *was completed
+@shot w-16-done
+@key Return
+@sleep 20
+@shot w-17-desktop
+@key ctrl+Escape
+@sleep 5
+@key u
+@sleep 20
+@key alt+s
+@sleep 3
+@shot z-01-shutdown
+@key Return
+@wait safe to turn off | *Shutdown Computer
+@sleep 5
+@shot z-02-off
+@end

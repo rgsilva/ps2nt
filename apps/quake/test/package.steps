@@ -1,0 +1,70 @@
+# the user's way: unzip quake.zip (published) with unzip.exe for NT MIPS, start Quake from the new
+# folder with -diag, demo, new game, walk, fire, quit through the menu (Esc, Quit, Y), desktop
+# colours; then fptest.exe
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \games\n
+@sleep 5
+@type unzip quake.zip -d d:\quake\n
+@sleep 300
+@type dir d:\quake d:\quake\id1\n
+@sleep 20
+@shot p-01-unzipped
+@type cd \quake\n
+@sleep 5
+@type quake -stats -diag\n
+@sleep 150
+@shot p-02-demo
+@key Escape
+@sleep 15
+@key Return
+@sleep 10
+@key Return
+@sleep 90
+@shot p-03-start
+@hold Up 8
+@sleep 3
+@key Control_L
+@sleep 5
+@shot p-04-fire
+@key Escape
+@sleep 10
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Return
+@sleep 10
+@shot p-05-quit-prompt
+@key y
+@sleep 40
+@shot p-06-desktop-after-quit
+@type type quake.log\n
+@sleep 20
+@shot p-07-log
+@type cd \games\n
+@sleep 5
+@type fptest 20 > fptest.txt\n
+@sleep 150
+@type type fptest.txt\n
+@sleep 20
+@shot f-01-fptest
+@stats
+@end

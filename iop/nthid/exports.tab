@@ -1,0 +1,17 @@
+DECLARE_EXPORT_TABLE(nthid, 1, 1)
+	DECLARE_EXPORT(_start)
+	DECLARE_EXPORT(_retonly)
+	DECLARE_EXPORT(_retonly)
+	DECLARE_EXPORT(_retonly)
+	DECLARE_EXPORT(nthid_kbd_read)
+	DECLARE_EXPORT(nthid_mouse_read)
+	DECLARE_EXPORT(nthid_kbd_setleds)
+	DECLARE_EXPORT(nthid_kbd_config)
+	DECLARE_EXPORT(nthid_get_info)
+	DECLARE_EXPORT(nthid_set_mode)
+	DECLARE_EXPORT(nthid_get_name)
+	DECLARE_EXPORT(nthid_set_log_hook)
+	DECLARE_EXPORT(nthid_get_counters)
+END_EXPORT_TABLE
+
+void _retonly() {}

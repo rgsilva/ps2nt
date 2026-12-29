@@ -1,0 +1,11 @@
+; PS2 sound (ps2snd.sys, wave output through the SPU2 of the PS2) - driver setup file for
+; Control Panel > Multimedia > Devices > Add > Unlisted or Updated Driver. The driver file is a
+; .sys: the Multimedia control panel then installs it as a kernel driver service (copy to
+; system32\drivers, CreateService, StartService, system start) with the mmdrv.dll of Windows NT as
+; the user-mode part. Written for ps2nt.
+[Source Media Descriptions]
+    1  = "PS2 NT setup disk", TAGFILE = ps2nt.tag
+
+[Installable.Drivers]
+ps2snd = 1:ps2snd.sys, "wave", "PS2 sound (SPU2 wave output)", , , ps2mix
+ps2mix = 1:ps2mix.dll, "mixer", "PS2 sound (volume control)", , ,

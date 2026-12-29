@@ -1,0 +1,20 @@
+@include logon.inc
+@include cmd.inc
+@type cd \lat\n
+@sleep 2
+@spucap
+@type sndlat 0\n
+@sleep 170
+@shot l1
+@key Return
+@type sndlat 0 22050\n
+@sleep 170
+@shot l2
+@key Return
+@type sndlat 0\n
+@sleep 170
+@shot l3
+@key Return
+@type exit\n
+@sleep 3
+@include off.inc

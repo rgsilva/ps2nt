@@ -1,0 +1,31 @@
+# toolchain proof: console EXE (msvcrt stdio, args, exit code) and GUI EXE (MessageBox, WndProc)
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\games\hello.exe one "two three"\n
+@sleep 30
+@type echo rc %errorlevel%\n
+@sleep 15
+@shot h-01-hello
+@type d:\games\msgbox.exe hi from cmd\n
+@wait hi from cmd
+@shot h-02-msgbox
+@key Return
+@sleep 30
+@shot h-03-window
+@key Escape
+@sleep 15
+@shot h-04-closed
+@stats
+@sleep 20
+@end

@@ -1,0 +1,96 @@
+# Wolf3D: sign-on, title, demo loop, menu, new game, walk/turn speed (-diag), fire, door, quit (F10)
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \wolf3d\n
+@sleep 10
+@type wolf3d -stats -diag\n
+@sleep 45
+@key Return
+@sleep 20
+@shot v-01
+@sleep 25
+@shot v-02
+@sleep 25
+@shot v-03
+@sleep 25
+@shot v-04
+@sleep 25
+@shot v-05
+@sleep 25
+@shot v-06
+@sleep 25
+@shot v-07
+@stats
+@key Escape
+@sleep 8
+@shot v-08-menu
+@key Up
+@sleep 1
+@key Up
+@sleep 1
+@key Up
+@sleep 1
+@key Up
+@sleep 1
+@key Up
+@sleep 1
+@key Up
+@sleep 2
+@shot v-09-newgame
+@key Return
+@sleep 6
+@shot v-10-episode
+@key Return
+@sleep 6
+@shot v-11-skill
+@key Return
+@sleep 25
+@shot v-12-game
+@sleep 3
+@hold Up 2
+@sleep 3
+@shot v-13-walk
+@hold Down 2
+@sleep 3
+@hold Left 4
+@sleep 3
+@shot v-14-turn
+@hold Right 2
+@sleep 3
+@shot v-15-turnback
+@key Control_L
+@sleep 1
+@key Control_L
+@sleep 2
+@shot v-16-fire
+@key space
+@sleep 3
+@shot v-17-use
+@hold Up 3
+@sleep 3
+@shot v-18-walk
+@stats
+@sleep 20
+@key F10
+@sleep 4
+@shot v-19-quitask
+@key y
+@sleep 20
+@shot v-20-desktop
+@type type wolf3d.log\n
+@sleep 15
+@shot v-21-log
+@end

@@ -1,0 +1,54 @@
+# DOOM: start from a Command Prompt, title + demo loop for several minutes, then a new game
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \games\n
+@sleep 5
+@type doom -stats\n
+@sleep 120
+@shot d-01-start
+@sleep 120
+@shot d-02-title
+@stats
+@sleep 180
+@shot d-03-demo
+@stats
+@sleep 180
+@shot d-04-demo
+@stats
+@key Escape
+@sleep 20
+@shot d-05-menu
+@key Return
+@sleep 15
+@key Return
+@sleep 15
+@shot d-06-skill
+@key Return
+@sleep 60
+@shot d-07-e1m1
+@hold Up 6
+@sleep 5
+@shot d-08-walk
+@key Control_L
+@sleep 5
+@shot d-09-fire
+@hold Left 3
+@sleep 5
+@shot d-10-turn
+@stats
+@sleep 60
+@stats
+@end

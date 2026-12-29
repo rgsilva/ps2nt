@@ -1,0 +1,92 @@
+# final check of the published zip: unzip with unzip.exe for NT MIPS; walking speed with auto-run
+# off (a DUKE3D.CFG with RunMode = 0, /v1 /l1 /s2, -diag); then the user's way: title, menu, new
+# game, play, fire, quit (F10, Y, order screens), desktop colours, the log
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \games\n
+@sleep 5
+@type unzip duke3d.zip -d d:\duke3d\n
+@sleep 240
+@type dir d:\duke3d\n
+@sleep 10
+@shot g-01-unzipped
+@type cd \duke3d\n
+@sleep 5
+@type echo [Misc]> duke3d.cfg\n
+@sleep 3
+@type echo RunMode = 0>> duke3d.cfg\n
+@sleep 3
+@type duke3d -diag -stats /v1 /l1 /s2\n
+@sleep 80
+@shot g-02-start
+@hold Up 6
+@sleep 3
+@hold Down 6
+@sleep 3
+@hold Left 4
+@sleep 3
+@shot g-03-walked
+@key F10
+@sleep 4
+@key y
+@sleep 20
+@key Return
+@sleep 6
+@key Return
+@sleep 6
+@key Return
+@sleep 15
+@type copy duke3d.log walk.log\n
+@sleep 5
+@type del duke3d.cfg\n
+@sleep 3
+@type duke3d -stats -diag\n
+@sleep 60
+@shot g-04-title
+@key Return
+@sleep 20
+@shot g-05-menu
+@key Return
+@sleep 8
+@key Return
+@sleep 8
+@key Return
+@sleep 30
+@shot g-06-game
+@hold Up 3
+@hold Left 1
+@hold Up 3
+@key space
+@hold Control_L 8
+@sleep 3
+@shot g-07-play
+@key F10
+@sleep 5
+@shot g-08-quitask
+@key y
+@sleep 20
+@shot g-09-order
+@key Return
+@sleep 8
+@key Return
+@sleep 8
+@key Return
+@sleep 15
+@shot g-10-desktop
+@type type walk.log\n
+@sleep 15
+@shot g-11-log
+@end

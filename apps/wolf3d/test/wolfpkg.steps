@@ -1,0 +1,138 @@
+# the user's way: unzip wolf3d.zip with unzip.exe for NT MIPS, start from the new folder, demo loop,
+# new game, several minutes of play with STAT dumps, quit (F10, Y), desktop colours, the log;
+# then fps at the start of E1M1 (--tedlevel 0) with 2x, -scale 1 and -blit none
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \games\n
+@sleep 5
+@type unzip wolf3d.zip -d d:\wolf3d\n
+@sleep 60
+@type dir d:\wolf3d\n
+@sleep 10
+@shot p-01-unzipped
+@type cd \wolf3d\n
+@sleep 5
+@type wolf3d -stats -diag\n
+@sleep 45
+@key Return
+@sleep 60
+@shot p-02-loop
+@sleep 60
+@shot p-03-loop
+@sleep 60
+@shot p-03b-loop
+@sleep 60
+@shot p-03c-loop
+@stats
+@sleep 40
+@shot p-03d-loop
+@key Escape
+@sleep 8
+@key Up
+@sleep 1
+@key Up
+@sleep 1
+@key Up
+@sleep 1
+@key Up
+@sleep 1
+@key Up
+@sleep 2
+@shot p-03e-newgame
+@key Return
+@sleep 6
+@key Return
+@sleep 6
+@key Return
+@sleep 25
+@shot p-04-game
+@stats
+@sleep 3
+@hold Up 2
+@sleep 3
+@hold Down 2
+@sleep 3
+@hold Left 4
+@sleep 3
+@shot p-04b-turned
+@hold Up 2
+@hold Left 1
+@key space
+@hold Up 3
+@key Control_L
+@hold Right 2
+@hold Up 3
+@key space
+@hold Up 3
+@shot p-05-play
+@hold Left 2
+@hold Up 4
+@key Control_L
+@key Control_L
+@hold Right 1
+@hold Up 4
+@key space
+@hold Up 2
+@shot p-06-play
+@hold Left 3
+@hold Up 4
+@hold Right 2
+@hold Up 4
+@key space
+@hold Down 2
+@hold Up 3
+@key Control_L
+@shot p-07-play
+@stats
+@key F10
+@sleep 4
+@shot p-08-quitask
+@key y
+@sleep 20
+@shot p-09-desktop
+@type type wolf3d.log\n
+@sleep 15
+@shot p-10-log
+@type copy wolf3d.log play.log\n
+@sleep 5
+@type wolf3d --tedlevel 0 --normal -stats\n
+@sleep 70
+@shot p-11-2x
+@key F10
+@sleep 4
+@key y
+@sleep 15
+@type copy wolf3d.log fps2x.log\n
+@sleep 5
+@type wolf3d --tedlevel 0 --normal -stats -scale 1\n
+@sleep 70
+@shot p-12-1x
+@key F10
+@sleep 4
+@key y
+@sleep 15
+@type copy wolf3d.log fps1x.log\n
+@sleep 5
+@type wolf3d --tedlevel 0 --normal -stats -blit none\n
+@sleep 70
+@key F10
+@sleep 4
+@key y
+@sleep 15
+@type type wolf3d.log\n
+@sleep 15
+@shot p-13-log
+@end

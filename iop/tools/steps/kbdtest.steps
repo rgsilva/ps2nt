@@ -1,0 +1,30 @@
+# input test: Notepad, typematic (a held 3 s, b held 1 s: count the 1e makes in the 'ARC: usb key'
+# lines), 60 typed lines, mouse wheel 6 notches up and 3 down (MOU| lines with the wheel value;
+# Notepad scrolls 3 lines per notch):  iop/tools/nt.sh kbdtest kbdtest.steps
+@include logon.inc
+@shot kt-01-desktop
+@key ctrl+Escape
+@sleep 5
+@key r
+@wait Type the name of a program, folder, or document
+@type notepad\n
+@wait *Untitled - Notepad|Untitled - Notepad
+@sleep 10
+@hold a 3
+@sleep 5
+@shot kt-02-typematic-a-3s
+@key Return
+@hold b 1
+@sleep 5
+@shot kt-03-typematic-b-1s
+@key Return
+@type line 01\nline 02\nline 03\nline 04\nline 05\nline 06\nline 07\nline 08\nline 09\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39\nline 40\nline 41\nline 42\nline 43\nline 44\nline 45\nline 46\nline 47\nline 48\nline 49\nline 50\nline 51\nline 52\nline 53\nline 54\nline 55\nline 56\nline 57\nline 58\nline 59\nline 60\n
+@sleep 20
+@shot kt-04-before-wheel
+@wheel 6
+@sleep 5
+@shot kt-05-wheel-up-6
+@wheel -3
+@sleep 5
+@shot kt-06-wheel-down-3
+@end

@@ -1,0 +1,87 @@
+# all shareware maps one after the other through the console (F11 bound to toggleconsole: PCSX2
+# maps its USB grave key to the host key "Agrave", so the real console key cannot be sent), -stats
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \quake\n
+@sleep 10
+@type quake -stats +bind F11 toggleconsole +map e1m1\n
+@sleep 200
+@shot m-1
+@key F11
+@sleep 5
+@shot c-2
+@type map e1m2\n
+@sleep 150
+@shot m-2
+@hold Up 3
+@sleep 3
+@key F11
+@sleep 5
+@shot c-3
+@type map e1m3\n
+@sleep 150
+@shot m-3
+@hold Up 3
+@sleep 3
+@key F11
+@sleep 5
+@shot c-4
+@type map e1m4\n
+@sleep 150
+@shot m-4
+@hold Up 3
+@sleep 3
+@key F11
+@sleep 5
+@shot c-5
+@type map e1m5\n
+@sleep 150
+@shot m-5
+@hold Up 3
+@sleep 3
+@key F11
+@sleep 5
+@shot c-6
+@type map e1m6\n
+@sleep 150
+@shot m-6
+@hold Up 3
+@sleep 3
+@key F11
+@sleep 5
+@shot c-7
+@type map e1m7\n
+@sleep 150
+@shot m-7
+@hold Up 3
+@sleep 3
+@key F11
+@sleep 5
+@shot c-8
+@type map e1m8\n
+@sleep 150
+@shot m-8
+@hold Up 3
+@sleep 3
+@stats
+@key F11
+@sleep 5
+@type quit\n
+@sleep 40
+@shot m-quit
+@type copy quake.log maps.log\n
+@sleep 10
+@end

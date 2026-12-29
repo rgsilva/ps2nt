@@ -1,0 +1,48 @@
+# FPT| self-test of quake.exe (-diag or -stats): PCSX2 (patched, 2026-12-26) and IEEE single
+# (host, round to nearest). Fill in the console column from QUAKE.LOG. * = PCSX2 differs.
+name                           PCSX2        IEEE         console
+SQRT.S ft=16 fs=9: 4=ft        0x40800000   (n/a)
+1/3                            0x3eaaaaaa   0x3eaaaaab   *
+(1/3)*3                        0x3f7fffff   0x3f800000   *
+2/3                            0x3f2aaaaa   0x3f2aaaab   *
+0.1+0.2                        0x3e999999   0x3e99999a   *
+1-0.9                          0x3dccccd0   0x3dccccd0
+0.1*10                         0x3f7fffff   0x3f800000   *
+24.03125-24                    0x3d000000   0x3d000000
+200/31                         0x40ce739c   0x40ce739d   *
+(1/31)*31                      0x3f7fffff   0x3f800000   *
+31/31                          0x3f800000   0x3f800000
+0.833333/0.833333              0x3f800000   0x3f800000
+7*(1/7)                        0x3f7fffff   0x3f800000   *
+0.032*(1/0.032)                0x3f7fffff   0x3f800000   *
+200*0.032                      0x40cccccb   0x40cccccd   *
+10*0.032*200                   0x427ffffe   0x42800001   *
+4*0.032*320                    0x4223d709   0x4223d70b   *
+sqrt(40000)                    0x43480000   0x43480000
+sqrt(2)                        0x3fb504f3   0x3fb504f3
+sqrt(0.5)                      0x3f3504f3   0x3f3504f3
+sqrt(200*200+0*0)              0x43480000   0x43480000
+1e8+1                          0x4cbebc20   0x4cbebc20
+2^24+1                         0x4b800000   0x4b800000
+2^24-1                         0x4b7fffff   0x4b7fffff
+1e-38*0.1                      0x00000000   0x000ae398   *
+100-0.032*100*4                0x42ae6666   0x42ae6666
+(t1-eps)/(t1-t2)               0x00000000   0x00000000
+(t1+eps)/(t1-t2)               0x3d99999e   0x3d99999d   *
+544+frac*(288-544)             0x44033333   0x44033333
+frac-0.1                       0xbcccccb8   0xbcccccc0   *
+16*(200/200)                   0x41800000   0x41800000
+sinf(pi/2)                     0x3f7fffff   0x3f800000   *
+cosf(pi/2)                     0xb33bbd2f   0xb33bbd2e   *
+sinf(1)                        0x3f576aa5   0x3f576aa4   *
+cosf(1)                        0x3f0a5140   0x3f0a5140
+atan2f(1,1)                    0x3f490fda   0x3f490fdb   *
+0.7 (constant)                 0x3f333333   0x3f333333
+(int)199.99998                 199          199
+(int)(200*1.0)                 200          200
+(int)-0.5                      0            0
+(int)(0.5+0.5)                 1            1
+(short)(200*0.75)              150          150
+0.03125-0.03125 == 0           1            1
+(0.1+0.2) > 0.3                0            0
+1.0 == 3*(1/3)                 0            1            *

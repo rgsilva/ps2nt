@@ -1,0 +1,7 @@
+REGEDIT4
+
+[HKEY_CURRENT_CONFIG\System\CurrentControlSet\Services\ps2vid\Device0]
+"DefaultSettings.BitsPerPel"=dword:00000008
+"DefaultSettings.XResolution"=dword:00000280
+"DefaultSettings.YResolution"=dword:000001e0
+

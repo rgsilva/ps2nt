@@ -1,0 +1,78 @@
+@include logon.inc
+@include cmd.inc
+@type cd \quake\n
+@sleep 2
+@type quake -stats +skill 0 +map e1m1\n
+@sleep 60
+@shot q2-map
+@key space
+@sleep 1
+@hold Control_L 1
+@sleep 3
+@hold Control_L 1
+@sleep 3
+@hold Up 5
+@sleep 1
+@hold Left 1
+@hold Control_L 3
+@hold Up 4
+@sleep 1
+@shot q2-play
+@sleep 2
+@stats
+@key alt+Tab
+@sleep 6
+@shot q2-min
+@sleep 6
+@stats
+@key alt+Tab
+@sleep 6
+@shot q2-back
+@key space
+@hold Control_L 1
+@sleep 5
+@stats
+@key Escape
+@sleep 2
+@key Down
+@sleep 1
+@key Down
+@sleep 1
+@key Return
+@sleep 2
+@shot q2-opt
+@key Down
+@key Down
+@key Down
+@key Down
+@key Down
+@key Down
+@key Down
+@sleep 1
+@key Left
+@sleep 1
+@key Left
+@sleep 1
+@key Left
+@sleep 1
+@shot q2-vol
+@key Escape
+@sleep 1
+@key Escape
+@sleep 2
+@hold Control_L 1
+@sleep 4
+@key F10
+@sleep 5
+@key y
+@sleep 15
+@key Return
+@type copy quake.log qplay.log\n
+@sleep 3
+@type sndrec32 /play /close d:\winnt\media\TADA.WAV\n
+@sleep 8
+@stats
+@shot q2-end
+@type exit\n
+@sleep 3
+@include off.inc

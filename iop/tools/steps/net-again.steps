@@ -1,0 +1,67 @@
+# Remove on the page Adapters, restart, the adapter again from A:\NET\PS2NET, restart, ipconfig, download. About 35 minutes.
+# Disk with the network installed: NET=1 DISK=... nt.sh net-again net-again.steps
+@include logon.inc
+@include ncpa.inc
+@shot again-01-adapters
+@key alt+r
+@wait Do you still wish to continue
+@key alt+y
+@sleep 45
+@shot again-02-removed
+# Close
+@key Return
+@wait Do you want to restart your computer now
+@key Return
+@log ARC: restart (Reboot)
+@include logon.inc
+# TCP/IP cannot start without an adapter
+@wait Viewer to examine the
+@sleep 3
+@key alt+Tab
+@sleep 3
+@key Return
+@sleep 5
+@include ncpa.inc
+@shot again-03-no-adapter
+@key alt+a
+@wait Click the Network Adapter that matches your hardware
+@sleep 20
+@key alt+h
+@wait Insert disk with software provided by the software or
+@sleep 3
+@type A:\NET\PS2NET\n
+@wait Choose a software supported by this hardware manufacturer
+@sleep 5
+@key Return
+@sleep 60
+@shot again-04-added
+# Close: bindings, then the TCP/IP page: DHCP
+@key Return
+@wait An IP address can be automatically assigned to this network card
+@sleep 5
+@key alt+o
+@wait DHCP protocol will attempt to automatically configure your
+@key alt+y
+@sleep 5
+@shot again-05-dhcp
+@key Return
+@wait Do you want to restart your computer now
+@key Return
+@log ARC: restart (Reboot)
+@include logon.inc
+@include cmd.inc
+@type ipconfig /all\n
+@sleep 40
+@shot again-06-ipconfig
+@type cls\n
+@type echo open @HOSTIP@ @HOSTPORT@> d:\f.txt\n
+@type echo user ps2nt x>> d:\f.txt\n
+@type echo quit>> d:\f.txt\n
+@type ftp -n -s:d:\f.txt > d:\greet.txt\n
+@sleep 200
+@type dir d:\greet.txt\n
+@sleep 20
+@shot again-07-ftp-download
+@type exit\n
+@sleep 3
+@include off.inc

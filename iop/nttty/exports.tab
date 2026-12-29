@@ -1,0 +1,11 @@
+DECLARE_EXPORT_TABLE(nttty, 1, 1)
+	DECLARE_EXPORT(_start)
+	DECLARE_EXPORT(_retonly)
+	DECLARE_EXPORT(_retonly)
+	DECLARE_EXPORT(_retonly)
+	DECLARE_EXPORT(nttty_read)
+	DECLARE_EXPORT(nttty_lost)
+	DECLARE_EXPORT(nttty_rawputs)
+END_EXPORT_TABLE
+
+void _retonly() {}

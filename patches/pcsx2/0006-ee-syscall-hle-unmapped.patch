@@ -1,0 +1,38 @@
+diff --git a/pcsx2/R5900OpcodeImpl.cpp b/pcsx2/R5900OpcodeImpl.cpp
+index fecebec..a3df6ed 100644
+--- a/pcsx2/R5900OpcodeImpl.cpp
++++ b/pcsx2/R5900OpcodeImpl.cpp
+@@ -1115,6 +1115,8 @@ void SYSCALL()
+ 				{
+ 					addr = cpuRegs.GPR.n.a0.UL[0] + n_transfer * sizeof(t_sif_dma_transfer);
+ 					t_sif_dma_transfer* dmat = (t_sif_dma_transfer*)PSM(addr);
++					if (!dmat) // ps2nt: not for unmapped pointers
++						break;
+ 
+ 					BIOS_LOG("bios_%s: n_transfer=%d, size=%x, attr=%x, dest=%x, src=%x",
+ 							R5900::bios[cpuRegs.GPR.n.v1.UC[0]], n_transfer,
+@@ -1126,9 +1128,14 @@ void SYSCALL()
+ 
+ 		case Syscall::Deci2Call:
+ 		{
++			// ps2nt: an OS other than the Sony kernel makes system calls with any v1 and pointers
++			// that are not in the EE memory map: no HLE then
++			if (!PSM(cpuRegs.GPR.n.a1.UL[0]))
++				break;
+ 			if (cpuRegs.GPR.n.a0.UL[0] == 0x10)
+ 			{
+-				eeConLog(ShiftJIS_ConvertString((char*)PSM(memRead32(cpuRegs.GPR.n.a1.UL[0]))));
++				if (PSM(memRead32(cpuRegs.GPR.n.a1.UL[0])))
++					eeConLog(ShiftJIS_ConvertString((char*)PSM(memRead32(cpuRegs.GPR.n.a1.UL[0]))));
+ 			}
+ 			else
+ 				__Deci2Call(cpuRegs.GPR.n.a0.UL[0], (u32*)PSM(cpuRegs.GPR.n.a1.UL[0]));
+@@ -1137,7 +1144,7 @@ void SYSCALL()
+ 		}
+ 		case Syscall::sysPrintOut:
+ 		{
+-			if (cpuRegs.GPR.n.a0.UL[0] != 0)
++			if (cpuRegs.GPR.n.a0.UL[0] != 0 && PSM(cpuRegs.GPR.n.a0.UL[0])) // ps2nt: not for unmapped pointers
+ 			{
+ 				// TODO: Only supports 7 format arguments. Need to read from the stack for more.
+ 				// Is there a function which collects PS2 arguments?

@@ -1,0 +1,136 @@
+#!/bin/sh
+# Build an NT 4.0 MIPS kernel-mode image (.sys or .dll) or, with --subsystem, a Win32 user-mode
+# EXE/DLL from C and assembly sources.
+# Usage: ntcc -o OUT [--dll] [--def EXPORTS.def] [--entry SYM] [--base ADDR] [--map FILE]
+#             [--lib IMPORTS.def] [--nolibs] [--keep DIR] [-I DIR] [-D NAME[=V]] [-O LEVEL]
+#             [--cflag FLAG] [--subsystem windows|console] [--stack BYTES] [--stack-commit BYTES]
+#             [--float soft|single]
+#             SOURCE.c|SOURCE.S|OBJ.o|LIB.a ...
+# Then runs ntcheck.py on the image.
+#        ntcc -c -o OUT.o SOURCE        compile one source only (add --subsystem for user code)
+# User mode: headers ntsdk/uinc (Win32 subset, C library of msvcrt.dll) + GCC's stdarg/stddef/
+# stdint; imports msvcrt, kernel32, user32, gdi32, winmm; runtime ntsdk/lib/libntu.a; entry
+# mainCRTStartup (console, calls main) or WinMainCRTStartup (windows, calls WinMain).
+# --float single (user mode only): native R5900 single float (-mhard-float -msingle-float
+# -fsingle-precision-constant -fno-math-errno -fno-builtin-sqrtf: GNU as encodes sqrt.s in the
+# MIPS form, the R5900 reads the operand from ft; the runtime's sqrtf has the EE encoding), double stays soft; runtime ntsdk/lib/libntuf.a (same helpers, built
+# for this ABI: float arguments in FP registers). Default --float soft: no COP1 code, libntu.a.
+set -e
+HERE=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(cd "$HERE/../.." && pwd)
+SDK=${NTSDK:-$ROOT/ntsdk}
+CC=${NTCC_CC:-mipsel-linux-gnu-gcc}
+PY=${PYTHON:-python3}
+
+CFLAGS="-march=r5900 -mabi=32 -EL -msoft-float -mno-abicalls -fno-pic -G0 -mno-gpopt
+ -mno-local-sdata -mno-extern-sdata -mno-llsc -mno-branch-likely -mno-imadd -mdivide-breaks
+ -ffreestanding -nostdinc -fno-common -fno-strict-aliasing -fno-delayed-branch
+ -fno-schedule-insns2 -fno-shrink-wrap -fno-optimize-sibling-calls -fno-asynchronous-unwind-tables
+ -fno-unwind-tables -fno-exceptions -fno-stack-protector
+ -Wa,-march=r5900 -Wa,-mfix-r5900 -Wall"
+OPT=-O2
+out= dll= def= entry= base= map= keep= nolibs= conly= subsys= stack= scommit= float=soft
+libs=
+incs="-I$SDK/inc"
+defs=
+srcs=
+extra=
+while [ $# -gt 0 ]; do
+	case $1 in
+	-o) out=$2; shift ;;
+	-c) conly=1 ;;
+	--dll) dll=--dll ;;
+	--def) def=$2; shift ;;
+	--entry) entry=$2; shift ;;
+	--base) base=$2; shift ;;
+	--map) map=$2; shift ;;
+	--lib) libs="$libs $2"; shift ;;
+	--nolibs) nolibs=1 ;;
+	--keep) keep=$2; shift ;;
+	--cflag) extra="$extra $2"; shift ;;
+	--subsystem) subsys=$2; shift ;;
+	--stack) stack=$2; shift ;;
+	--stack-commit) scommit=$2; shift ;;
+	--float) float=$2; shift ;;
+	-I) incs="$incs -I$2"; shift ;;
+	-I*) incs="$incs $1" ;;
+	-D) defs="$defs -D$2"; shift ;;
+	-D*) defs="$defs $1" ;;
+	-O*) OPT=$1 ;;
+	-*) echo "ntcc: unknown option $1" >&2; exit 2 ;;
+	*) srcs="$srcs $1" ;;
+	esac
+	shift
+done
+[ -n "$out" ] || { echo "ntcc: -o OUT is required" >&2; exit 2; }
+case $subsys in
+'' | native) subsys= ;;
+windows | console)
+	CFLAGS="$(echo "$CFLAGS" | sed 's/-ffreestanding //') -fno-shrink-wrap-separate"
+	incs="-I$SDK/uinc -isystem $($CC -print-file-name=include) $(echo "$incs" | sed "s|-I$SDK/inc||")" ;;
+*) echo "ntcc: --subsystem windows|console" >&2; exit 2 ;;
+esac
+urt=libntu.a
+chk=
+case $float in
+soft) ;;
+single)
+	[ -n "$subsys" ] || { echo "ntcc: --float single needs --subsystem" >&2; exit 2; }
+	CFLAGS="$(echo "$CFLAGS" | sed 's/-msoft-float/-mhard-float -msingle-float -fsingle-precision-constant -fno-math-errno -fno-builtin-sqrtf -fno-builtin-sqrt/')"
+	urt=libntuf.a chk=--fpu ;;
+*) echo "ntcc: --float soft|single" >&2; exit 2 ;;
+esac
+[ -n "$srcs" ] || { echo "ntcc: no sources" >&2; exit 2; }
+
+if [ -n "$conly" ]; then
+	case $srcs in
+	*.c) exec $CC $CFLAGS $OPT $extra $incs $defs -c $srcs -o "$out" ;;
+	*) exec $CC $CFLAGS $extra $incs $defs -c $srcs -o "$out" ;;
+	esac
+fi
+
+if [ -n "$keep" ]; then work=$keep; mkdir -p "$work"; else work=$(mktemp -d); trap 'rm -rf "$work"' EXIT; fi
+
+own=
+if [ -n "$def" ]; then own=$(sed -n 's/^[[:space:]]*LIBRARY[[:space:]]\{1,\}\([^[:space:];]*\).*/\1/p' "$def" | head -1); fi
+if [ -n "$subsys" ]; then
+	if [ -z "$nolibs" ]; then
+		for l in msvcrt kernel32 user32 gdi32 winmm; do libs="$libs $SDK/lib/$l.def"; done
+		[ -f "$SDK/lib/$urt" ] && rt="$SDK/lib/$urt"
+	fi
+	if [ -z "$entry" ] && [ -z "$dll" ]; then
+		if [ "$subsys" = windows ]; then entry=WinMainCRTStartup; else entry=mainCRTStartup; fi
+	fi
+elif [ -z "$nolibs" ]; then
+	for l in "$SDK/lib/ntoskrnl.def" "$SDK/lib/hal.def"; do
+		n=$(sed -n 's/^[[:space:]]*LIBRARY[[:space:]]\{1,\}\([^[:space:];]*\).*/\1/p' "$l" | head -1)
+		lc_n=$(echo "$n" | tr A-Z a-z); lc_own=$(echo "$own" | tr A-Z a-z)
+		[ "$lc_n" = "$lc_own" ] || libs="$libs $l"
+	done
+	[ -f "$SDK/lib/libntrt.a" ] && rt="$SDK/lib/libntrt.a"
+fi
+
+objs=
+i=0
+for s in $srcs; do
+	i=$((i + 1))
+	b=$(basename "$s"); b=${b%.*}
+	case $s in
+	*.c) o=$work/$i-$b.o; $CC $CFLAGS $OPT $extra $incs $defs -c "$s" -o "$o" ;;
+	*.S) o=$work/$i-$b.o; $CC $CFLAGS $extra $incs $defs -c "$s" -o "$o" ;;
+	*.o|*.a) o=$s ;;
+	*) echo "ntcc: unknown source type $s" >&2; exit 2 ;;
+	esac
+	objs="$objs $o"
+done
+largs=
+for l in $libs; do largs="$largs --lib $l"; done
+[ -n "$def" ] && largs="$largs --def $def"
+[ -n "$entry" ] && largs="$largs --entry $entry"
+[ -n "$base" ] && largs="$largs --base $base"
+[ -n "$map" ] && largs="$largs --map $map"
+[ -n "$subsys" ] && largs="$largs --subsystem $subsys"
+[ -n "$stack" ] && largs="$largs --stack $stack"
+[ -n "$scommit" ] && largs="$largs --stack-commit $scommit"
+$PY "$HERE/ntlink.py" -o "$out" $dll $largs $objs $rt
+$PY "$HERE/ntcheck.py" $chk "$out"

@@ -1,0 +1,75 @@
+# blit speed with unique slot colours: Quake 2x timedemo, DOOM 2x and 1x timedemo, palette check
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 10
+@key r
+@wait Type the name of a program, folder, or document
+@type cmd\n
+@sleep 40
+@type d:\n
+@sleep 5
+@type cd \quake\n
+@sleep 10
+@type quake -stats +timedemo demo1\n
+@sleep 400
+@shot t-2x
+@stats
+@key Escape
+@sleep 10
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Down
+@sleep 3
+@key Return
+@sleep 8
+@key y
+@sleep 40
+@type copy quake.log td-2x.log\n
+@sleep 10
+@type cd \games\n
+@sleep 5
+@type doom -timedemo demo1\n
+@wait timed
+@shot s-2x
+@key Return
+@sleep 20
+@type doom -timedemo demo1 -scale 1\n
+@wait timed
+@shot s-1x
+@key Return
+@sleep 20
+@type paltest -m fixed -noredraw\n
+@sleep 40
+@shot f-00
+@key space
+@sleep 20
+@shot f-01
+@key space
+@sleep 20
+@shot f-02
+@key space
+@sleep 20
+@shot f-03
+@key space
+@sleep 20
+@shot f-04
+@key space
+@sleep 20
+@shot f-05
+@key space
+@sleep 20
+@shot f-06
+@key Escape
+@sleep 20
+@stats
+@end

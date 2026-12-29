@@ -1,0 +1,4 @@
+LIBRARY ps2mix.dll
+EXPORTS
+	DriverProc
+	mxdMessage

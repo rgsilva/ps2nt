@@ -1,0 +1,60 @@
+# PS2 NT setup disk: HAL and drivers for a stock Windows NT 4.0 MIPS CD (docs/clean-port.md).
+# Format: DDK src/setup/TXTSETUP.OEM.
+
+[Disks]
+d1 = "PS2 NT setup disk", \ps2nt.tag, \
+
+[Defaults]
+computer = ps2_up
+display  = ps2vid
+keyboard = ps2kbd
+mouse    = ps2mou
+scsi     = ps2disk
+
+# "_up": setup installs the uniprocessor kernel
+[computer]
+ps2_up   = "Sony PlayStation 2"
+
+[display]
+ps2vid   = "PlayStation 2 frame buffer (ps2vid)"
+
+[keyboard]
+ps2kbd   = "PlayStation 2 USB keyboard (ps2kbd)"
+
+[mouse]
+ps2mou   = "PlayStation 2 USB mouse or gamepad (ps2kbd)"
+
+# ps2input: SETUPLDR loads only i8042prt.sys as the keyboard driver; as a second entry of this
+# list ps2kbd.sys is loaded too, so the USB keyboard works in text-mode setup
+[scsi]
+ps2disk  = "PlayStation 2 disk and CD-ROM (ps2disk)"
+ps2input = "PlayStation 2 USB keyboard and mouse (ps2kbd)"
+
+[Files.computer.ps2_up]
+hal    = d1, halps2.dll
+
+[Files.display.ps2vid]
+port   = d1, ps2vid.sys, ps2vid
+
+[Files.keyboard.ps2kbd]
+port   = d1, ps2kbd.sys, ps2kbd
+
+[Files.mouse.ps2mou]
+port   = d1, ps2kbd.sys, ps2kbd
+
+[Files.scsi.ps2disk]
+driver = d1, ps2disk.sys, ps2disk
+
+[Files.scsi.ps2input]
+driver = d1, ps2kbd.sys, ps2kbd
+
+[Config.ps2vid]
+value = Device0, InstalledDisplayDrivers, REG_MULTI_SZ, framebuf
+value = Device0, VgaCompatible, REG_DWORD, 0
+
+# setup would give the service the group and start type of the last list it was chosen from
+[Config.ps2kbd]
+value = "", Group, REG_SZ, "Keyboard Port"
+value = "", Start, REG_DWORD, 1
+
+[Config.ps2disk]

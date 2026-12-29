@@ -1,0 +1,53 @@
+# user's own files: never in git
+*.iso
+*.ISO
+*.img
+nt/
+nt
+ddk/
+ddk
+sdk/
+sdk
+tools/ps2dev
+tools/pcsx2/bios
+tools/pcsx2/data-*/
+tools/pcsx2-*
+# game data
+apps/doom/wad/
+apps/quake/id1/
+apps/wolf3d/data/
+apps/duke3d/data/
+*.wad
+*.WAD
+*.WL1
+*.wl1
+*.GRP
+*.grp
+# build output
+build/
+build-*/
+obj-*/
+out/
+*.o
+*.a
+*.elf
+*.dis
+# Windows NT code words from the user CD (gen_ntcode.py)
+probes/cp0probe2/ntcode.S
+probes/cp0probe3/ntcode.h
+probes/*/.flags
+emu/tests/r59test
+emu/tests/genvec
+__pycache__/
+# runs
+/run*/
+logs/
+screens/
+*.log
+*.png
+
+# private notes and material (never public)
+/HANDOVER.md
+/ROADMAP.md
+/PLAN.md
+/private/

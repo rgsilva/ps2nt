@@ -1,0 +1,11 @@
+# Lines of nvram.txt: the firmware answers the driver pages of Windows NT
+# setup. Computer, storage (two drivers) and display in SETUPLDR; mouse and
+# keyboard on the hardware list of text-mode setup. All other pages wait for the user.
+# PS2OCR=2: the firmware reads the screen text only until the last of these keys is sent.
+PS2OCR=2
+PS2KEYS={your computer manufacturer.}<WAIT 1>\r{when ready}<WAIT 1>\r{previous screen}<WAIT 1>\r
+PS2KEYS2={S=Specify}<WAIT 1>s{adapter manufacturer}<WAIT 1>\r{when ready}<WAIT 1>\r{previous screen}<WAIT 1>\r
+PS2KEYS3={S=Specify}<WAIT 1>s{adapter manufacturer}<WAIT 1>\r{when ready}<WAIT 1>\r{previous screen}<WAIT 1><DOWN>\r
+PS2KEYS4={S=Specify}<WAIT 1>\r{type of video adapter}<WAIT 2>\r{when ready}<WAIT 1>\r{previous screen}<WAIT 1>\r
+PS2KEYS5={The above list matches my computer}<WAIT 3><UP><WAIT 1><ENTER>{Other (Requires}<WAIT 2><ENTER>{Press ENTER when ready}<WAIT 2><ENTER>{USB mouse or gamepad (ps2kbd)}<WAIT 2><ENTER>
+PS2KEYS6={The above list matches my computer}<WAIT 3><UP><WAIT 1><UP><WAIT 1><UP><WAIT 1><ENTER>{Other (Requires}<WAIT 2><ENTER>{Press ENTER when ready}<WAIT 2><ENTER>{USB keyboard (ps2kbd)}<WAIT 2><ENTER>

@@ -1,0 +1,4 @@
+# text-mode setup to its end (new disk with Windows NT files, GUI-mode setup not run)
+@include setup-auto.steps
+@include setup-rest.inc
+@end

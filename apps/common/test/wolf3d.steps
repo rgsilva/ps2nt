@@ -1,0 +1,79 @@
+@include logon.inc
+@include cmd.inc
+@type cd \wolf3d\n
+@sleep 2
+@type wolf3d -stats -diag\n
+@sleep 12
+@key Return
+@sleep 6
+@key Return
+@sleep 4
+@key Return
+@sleep 4
+@shot w1-menu
+@key Up
+@sleep 1
+@key Up
+@sleep 1
+@key Up
+@sleep 1
+@key Up
+@sleep 1
+@key Up
+@sleep 1
+@shot w1-menu2
+@key Return
+@sleep 4
+@key Return
+@sleep 4
+@key Return
+@sleep 10
+@shot w1-game
+@key space
+@sleep 1
+@hold Control_L 1
+@sleep 3
+@hold Control_L 1
+@sleep 3
+@hold Up 4
+@key space
+@sleep 4
+@hold Up 2
+@hold Control_L 2
+@sleep 4
+@shot w1-play
+@sleep 2
+@stats
+@key alt+Tab
+@sleep 6
+@shot w1-min
+@sleep 4
+@stats
+@key alt+Tab
+@sleep 6
+@shot w1-back
+@sleep 1
+@hold Control_L 1
+@sleep 4
+@key F4
+@sleep 5
+@shot w1-sndmenu
+@sleep 1
+@key Escape
+@sleep 3
+@key Escape
+@sleep 3
+@stats
+@key F10
+@sleep 4
+@key y
+@sleep 15
+@key Return
+@type copy wolf3d.log wplay.log\n
+@sleep 3
+@type sndrec32 /play /close d:\winnt\media\TADA.WAV\n
+@sleep 8
+@shot w1-end
+@type exit\n
+@sleep 3
+@include off.inc

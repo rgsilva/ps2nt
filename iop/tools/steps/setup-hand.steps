@@ -1,0 +1,43 @@
+# text-mode setup up to the partition screen, driver pages by hand (nvram-manual.txt). Every key as a
+# user presses it on the USB keyboard. SETUPLDR pages: CON| lines; setupdd pages: SCR| lines.
+
+# computer (HAL)
+shot CON| Setup could not determine the type of computer => setup-h1-computer
+key ENTER=Select  ESC=Cancel => +2 Return
+key Press ENTER when ready => +2 Return
+key to return to the previous screen => +2 Return
+# storage: ps2disk, then ps2kbd as the second "adapter"
+shot S=Specify Additional Device => setup-h2-storage
+key press ENTER. => +2 s
+key provided by an adapter manufacturer => +2 Return
+key Press ENTER when ready => +2 Return
+key to return to the previous screen => +2 Return
+key S=Specify Additional Device => +2 s
+key provided by an adapter manufacturer => +2 Return
+key Press ENTER when ready => +2 Return
+key to return to the previous screen => +2 Down +1 Return
+shot CON| PlayStation 2 USB keyboard and mouse (ps2kbd) => setup-h3-storage-both
+key S=Specify Additional Device => +2 Return
+# display
+key could not determine the type of video adapter => +3 Return
+key Press ENTER when ready => +2 Return
+key to return to the previous screen => +2 Return
+
+shot SCR|    Welcome to Setup. => setup-01-welcome
+key SCR|    Welcome to Setup. => +1 Return
+key SCR|    Setup has recognized the following mass storage => +1 Return
+repeat PAGE DOWN=Next Page => +1 Next until F8=I agree
+key F8=I agree => +1 F8
+# pointing device: Unknown -> Other
+key The above list matches my computer => +3 Up +1 Return
+key Other (Requires disk => +3 Return
+key Press ENTER when ready => +3 Return
+key [PlayStation 2 USB mouse or gamepad => +3 Return
+# keyboard: Unknown -> Other
+key The above list matches my computer => +3 Up +1 Up +1 Up +1 Return
+key Other (Requires disk => +3 Return
+key Press ENTER when ready => +3 Return
+key [PlayStation 2 USB keyboard (ps2kbd) => +3 Return
+shot The above list matches my computer => setup-02-hardware
+key The above list matches my computer => +4 Return
+shot existing partitions => setup-03-partitions

@@ -1,0 +1,7 @@
+# make -C drivers check-stop: the firmware types <BUGCHECK> on the hardware list (nvram.txt PS2KEYS7)
+key SCR|    Welcome to Setup. => +1 Return
+key SCR|    Setup has recognized the following mass storage => +1 Return
+repeat PAGE DOWN=Next Page => +1 Next until F8=I agree
+key F8=I agree => +1 F8
+shot CON| Callee-Sp Return-Ra => stop-01
+@end

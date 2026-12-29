@@ -1,0 +1,136 @@
+Subject: [PATCH 5/5] EE interpreter: exception log and PC trace from the environment; Devel breakpoint checks read without TLB faults
+
+ pcsx2/Interpreter.cpp | 40 ++++++++++++++++++++++++++++++++++++++++
+ pcsx2/R5900.cpp       | 20 ++++++++++++++++++--
+ pcsx2/R5900.h         |  1 +
+ 3 files changed, 59 insertions(+), 2 deletions(-)
+
+diff --git a/pcsx2/Interpreter.cpp b/pcsx2/Interpreter.cpp
+index ebaec15..d261e13 100644
+--- a/pcsx2/Interpreter.cpp
++++ b/pcsx2/Interpreter.cpp
+@@ -68,6 +68,43 @@ u32 intGetPendingCycles()
+ 
+ // These macros are used to assemble the repassembler functions
+ 
++// PC trace, set from the environment at reset:
++//   PCSX2_EE_TRACE=<start pc hex>[,<count>]  logs <count> instructions from the first time pc == start
++//   (start 0: from reset). Default count 100000.
++static bool s_traceArmed = false;
++static bool s_traceOn = false;
++static u32 s_traceStart = 0;
++static u64 s_traceLeft = 0;
++
++void intTraceReset()
++{
++	s_traceArmed = s_traceOn = false;
++	const char* env = std::getenv("PCSX2_EE_TRACE");
++	if (!env || !*env)
++		return;
++	char* end;
++	s_traceStart = static_cast<u32>(std::strtoul(env, &end, 16));
++	s_traceLeft = (*end == ',') ? std::strtoull(end + 1, nullptr, 0) : 100000;
++	s_traceArmed = true;
++	s_traceOn = (s_traceStart == 0);
++	Console.WriteLn("EE trace: start %08x count %llu", s_traceStart, s_traceLeft);
++}
++
++static __noinline void intTrace(u32 pc)
++{
++	if (!s_traceOn)
++	{
++		if (pc != s_traceStart)
++			return;
++		s_traceOn = true;
++	}
++	disOut.clear();
++	disR5900Fasm(disOut, cpuRegs.code, pc);
++	Console.WriteLn("EE %08x %08x %s", pc, cpuRegs.code, disOut.c_str());
++	if (--s_traceLeft == 0)
++		s_traceArmed = s_traceOn = false;
++}
++
+ void intBreakpoint(bool memcheck)
+ {
+ 	const u32 pc = cpuRegs.pc;
+@@ -224,6 +261,9 @@ static void execI()
+ 	cpuRegs.code = memRead32( pc );
+ 
+ 	const OPCODE& opcode = GetCurrentInstruction();
++
++	if (s_traceArmed) [[unlikely]]
++		intTrace(pc);
+ #if 0
+ 	static long int runs = 0;
+ 	//use this to find out what opcodes your game uses. very slow! (rama)
+diff --git a/pcsx2/R5900.cpp b/pcsx2/R5900.cpp
+index 82d0ea4..bd76284 100644
+--- a/pcsx2/R5900.cpp
++++ b/pcsx2/R5900.cpp
+@@ -45,6 +45,9 @@ R5900cpu *Cpu = NULL;
+ 
+ static constexpr uint eeWaitCycles = 3072;
+ 
++// Exception log, set from the environment at reset: PCSX2_EE_EXCLOG=1.
++static bool s_excLog = false;
++
+ bool eeEventTestIsActive = false;
+ EE_intProcessStatus eeRunInterruptScan = INT_NOT_RUNNING;
+ 
+@@ -77,6 +80,8 @@ void cpuReset()
+ 	g_eeTimerPending = false;
+ 	EEsCycle = 0;
+ 	EEoCycle = cpuRegs.cycle;
++	s_excLog = std::getenv("PCSX2_EE_EXCLOG") != nullptr;
++	intTraceReset();
+ 
+ 	psxReset();
+ 	pgifInit();
+@@ -172,6 +177,11 @@ static void cpuExceptionAt(u32 code, u32 bd, bool general)
+ 	else
+ 		cpuRegs.pc = 0xBFC00200 + offset;
+ 
++	if (s_excLog) [[unlikely]]
++		Console.WriteLn("EE exc %08x code %2u cause %08x epc %08x badv %08x status %08x ehi %08x",
++			cpuRegs.pc, (code >> 2) & 31, cpuRegs.CP0.n.Cause, cpuRegs.CP0.n.EPC, cpuRegs.CP0.n.BadVAddr,
++			cpuRegs.CP0.n.Status.val, cpuRegs.CP0.n.EntryHi);
++
+ 	cpuUpdateOperationMode();
+ }
+ 
+@@ -862,7 +872,10 @@ void eeloadHook2()
+ 
+ inline bool isBranchOrJump(u32 addr)
+ {
+-	u32 op = memRead32(addr);
++	bool ok;
++	u32 op = vtlb_ramRead<u32>(addr, &ok);
++	if (!ok)
++		return false;
+ 	const OPCODE& opcode = GetInstruction(op);
+ 
+ 	// Return false for eret & syscall as they are branch type in pcsx2 debugging tools,
+@@ -899,7 +912,10 @@ int isMemcheckNeeded(u32 pc)
+ 	if (isBranchOrJump(addr))
+ 		addr += 4;
+ 
+-	u32 op = memRead32(addr);
++	bool ok;
++	u32 op = vtlb_ramRead<u32>(addr, &ok);
++	if (!ok)
++		return 0;
+ 	const OPCODE& opcode = GetInstruction(op);
+ 
+ 	if (opcode.flags & IS_MEMORY)
+diff --git a/pcsx2/R5900.h b/pcsx2/R5900.h
+index 67d9b7b..ff192c0 100644
+--- a/pcsx2/R5900.h
++++ b/pcsx2/R5900.h
+@@ -420,6 +420,7 @@ extern u32 cpuReadCause();
+ extern bool g_eeTimerPending;
+ extern u32 intGetPendingCycles();
+ extern void cpuClearInt(uint n);
++extern void intTraceReset();
+ extern void GoemonPreloadTlb();
+ extern void GoemonUnloadTlb(u32 key);
+ 

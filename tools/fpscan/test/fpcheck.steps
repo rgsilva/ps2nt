@@ -1,0 +1,36 @@
+# fpcheck.exe (D:\FPTEST) group by group into D:\FPTEST\F.TXT, D.TXT, O.TXT, G.TXT (a crash shows
+# in one file only; Return closes a Dr. Watson box, else it gives an empty prompt)
+@wait Press Ctrl + Alt + Delete to log on
+@key ctrl+alt+Delete
+@wait Enter a user name and password that is valid for this
+@key Return
+@maybe 240 What's New => Escape
+@sleep 20
+@wait My Computer
+@key ctrl+Escape
+@sleep 5
+@key r
+@wait Type the name of a program
+@type cmd\n
+@sleep 30
+@type d:\fptest\fpcheck f > d:\fptest\f.txt\n
+@sleep 40
+@shot g-01-f
+@key Return
+@sleep 10
+@type d:\fptest\fpcheck d > d:\fptest\d.txt\n
+@sleep 40
+@shot g-02-d
+@key Return
+@sleep 10
+@type d:\fptest\fpcheck o > d:\fptest\o.txt\n
+@sleep 40
+@shot g-03-o
+@key Return
+@sleep 10
+@type d:\fptest\fpcheck g > d:\fptest\g.txt\n
+@sleep 40
+@shot g-04-g
+@key Return
+@sleep 10
+@end

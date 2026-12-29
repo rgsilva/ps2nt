@@ -1,0 +1,10 @@
+CONSOLEIN=multi(0)key(0)keyboard(0)
+CONSOLEOUT=multi(0)video(0)monitor(0)
+SYSTEMPARTITION=scsi(0)disk(0)rdisk(0)partition(1)
+OSLOADER=scsi(0)cdrom(1)fdisk(0)\mips\setupldr
+OSLOADPARTITION=scsi(0)cdrom(1)fdisk(0)
+OSLOADFILENAME=\mips
+OSLOADOPTIONS=
+AUTOLOAD=YES
+COUNTDOWN=0
+FWSEARCHPATH=scsi(0)cdrom(1)fdisk(0)

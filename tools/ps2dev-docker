@@ -1,0 +1,14 @@
+#!/bin/sh
+# Runs a ps2dev toolchain command in the ps2dev/ps2dev Docker image.
+# Called through symlinks named after the tool (mips64r5900el-ps2-elf-gcc, ...).
+# Host paths are mounted at the same paths in the container; PS2DEV = tools/get-ps2dev.sh.
+tool=$(basename "$0")
+[ "$tool" = ps2dev-docker ] && { tool=$1; shift; }
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+mounts="-v $PWD:$PWD"
+for dir in "$ROOT" "${PS2DEV:-}" "${TMPDIR:-/tmp}"; do
+	[ -n "$dir" ] && [ -d "$dir" ] && [ "$dir" != "$PWD" ] && mounts="$mounts -v $dir:$dir"
+done
+# shellcheck disable=SC2086
+exec docker run --rm -i --user="$(id -u):$(id -g)" $mounts -w "$PWD" \
+	"${PS2DEV_IMAGE:-ps2dev/ps2dev:v2.0.0}" "$tool" "$@"
